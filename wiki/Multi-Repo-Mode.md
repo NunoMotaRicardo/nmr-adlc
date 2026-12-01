@@ -1,87 +1,97 @@
 # Multi-Repo Mode
 
-By default, **adlc** runs in **single-repo mode**: one repository is both the docs home (`<pm_docs>/`) and the sole target for GitHub issues and PRs.
+**adlc** supports both single-repo (`role: standalone`) and multi-repo (`role: project` + one or more `role: target` repos) setups using the exact same `.sdlc/` contract.
 
-When a product spans several repositories — for example, a central planning/umbrella repository plus separate backend, analytics, and frontend repositories — **multi-repo mode** lets `pm` maintain unified plans and architecture docs in the umbrella repo while routing each issue to the exact application repository that will build and close it.
+For any growing platform — or when you want **private planning + public code** — separating a code-free **`project` repo** from its managed **`target` repos** (code, operations, IaC/deployment, CLI, docs) keeps code repositories clean and prevents plans, retired history, and prototype artifacts from ever polluting coding context or CI triggers.
 
 ---
 
-## How Multi-Repo Mode Works
-
-Multi-repo mode activates automatically when **`.sdlc/repos.yml`** exists at the root of the umbrella (docs-home) repository.
+## The Three Repository Roles
 
 ```text
 parent-workspace/
-├── my-project-umbrella/        # Docs home: holds <pm_docs>/ and .sdlc/repos.yml
-├── my-backend/                 # Sibling checkout (role: application) + its own .sdlc/
-├── my-frontend/                # Sibling checkout (role: application) + its own .sdlc/
-└── my-dev-tooling/             # Sibling checkout (role: tooling) — never routed to
+├── my-project/          # role: project  — plans/, wiki/ (human docs + decisions/), .sdlc/repos.yml
+├── my-backend/          # role: target (kind: code)       — src/, tests/, specs/, project_repo pointer
+├── my-frontend/         # role: target (kind: code)       — src/, tests/, specs/, project_repo pointer
+├── my-operations/       # role: target (kind: operations) — ops skill, recipes, runbooks, project_repo pointer
+├── my-infra/            # role: target (kind: infra)      — declarative IaC, topology specs, project_repo pointer
+└── my-plugin/           # role: tooling                   — shared tooling; never receives project issues
 ```
 
 ### Core Routing Rule
 > **An issue is always filed in the repository whose PR closes it.**
 
-GitHub's `Closes #N` automation is repo-local. Therefore, `pm` never files implementation issues in the umbrella repo for code that lives in a sibling repo.
+GitHub's `Closes #N` automation is repo-local. Code, ops, and infra issues are filed directly in their owning `target` repo — never in the `project` repo.
 
 ---
 
-## Configuring `.sdlc/repos.yml`
+## Bidirectional Multi-Repo Wiring (`repos.yml` ↔ `project_repo`)
 
-Run `setup` in your umbrella repository and choose multi-repo mode, or create `.sdlc/repos.yml` from [`templates/sdlc/repos.yml`](https://github.com/NunoMotaRicardo/nmr-adlc/blob/main/templates/sdlc/repos.yml):
+### 1. Project repo → Target repos (`.sdlc/repos.yml`)
+Created in the `role: project` repo (see [`templates/sdlc/repos.yml`](https://github.com/NunoMotaRicardo/nmr-adlc/blob/main/templates/sdlc/repos.yml)):
 
 ```yaml
 repos:
   - name: backend
     owner: your-org
     clone_url: https://github.com/your-org/my-backend.git
-    path: my-backend          # Resolved as sibling directory: ../my-backend
-    role: application
+    path: my-backend          # Resolved as sibling checkout: ../my-backend
+    role: target              # target (receives issues/PRs) | tooling (never routed to)
+    kind: code                # [OPTIONAL] code | operations | infra | docs
     notes: Core API and storage service.
 
-  - name: frontend
+  - name: operations
     owner: your-org
-    clone_url: https://github.com/your-org/my-frontend.git
-    path: my-frontend
-    role: application
-    notes: Web UI.
+    clone_url: https://github.com/your-org/my-operations.git
+    path: my-operations
+    role: target
+    kind: operations
+    notes: Production operations skill, recipes, runbooks, and reports.
+
+  - name: infra
+    owner: your-org
+    clone_url: https://github.com/your-org/my-infra.git
+    path: my-infra
+    role: target
+    kind: infra
+    notes: Declarative IaC and deployment topology.
 
   - name: dev-tooling
     owner: your-org
     clone_url: https://github.com/your-org/my-dev-tooling.git
     path: my-dev-tooling
     role: tooling
-    notes: Shared scripts/skills — never receives application issues.
+    notes: Shared workflow plugin — never receives project issues.
 ```
 
-*(If issues are also filed against the umbrella repository itself, include the umbrella as a `role: application` entry.)*
+*(Legacy `role: application` is accepted as an alias for `target`. Include the `project` repo itself as `role: target`, `kind: docs` only if docs tasks are routed to it.)*
 
-### Key rules & safety guarantees
-1. **Only `role: application` repos receive issues.** Entries marked `role: tooling` are never routed to for issue slicing.
-2. **Target repo owns its own `.sdlc/`.** Every application repo must have its own `.sdlc/sdlc-config.yml` and `.sdlc/repo-structure.md` (run `setup` in each target repo). When `pm` routes an issue to a target repo, it reads **that target repo's** config, layers, folder paths, and LOC limit.
-3. **Fail loudly on missing sibling checkouts.** There is no bootstrap script; clone each sibling checkout yourself using `clone_url`. If a sibling checkout is missing, `pm` stops with a hard error — it **never** silently falls back to the umbrella's `sdlc-config.yml`.
+### 2. Target repo → Project repo (`project_repo` in `.sdlc/sdlc-config.yml`)
+Every managed `role: target` repo carries a back-pointer to its owning `project` repo:
+
+```yaml
+role: target
+project_repo:
+  slug: "your-org/my-project"
+  path: "../my-project"
+folders:
+  plans: null
+  decisions: null
+  specs: "specs"          # or null for non-code/ops repos
+  user_docs: null
+```
+
+This makes multi-repo navigation bidirectional: tools running inside a `target` repo immediately know where plans, unified `decisions/`, and cross-repo docs live — without guessing.
 
 ---
 
-## Working Across Repositories
+## Safety Guarantees & Conventions
 
-### Plans & Product Docs
-- In `0-plan_map.md`, the work-item table includes a **`Target repo`** column showing which repo owns each item.
-- Single-app product docs and FDRs live under `<pm_docs>/product/<app>/<topic>.md` and `<pm_docs>/product/<app>/fdr/`.
-- Cross-system docs (platform architecture, cross-repo contracts, shared governance) stay at `<pm_docs>/product/<topic>.md` and `<pm_docs>/product/fdr/`.
-
-### Cross-Repo Issue References
-- Within the repo that owns an issue, bare `#12` is valid.
-- Across repositories, `pm` and `implement` always use full `owner/repo#12` references so GitHub links resolve unambiguously.
-
-### Shared GitHub Project v2 Board
-An org-level or user-level GitHub Project v2 board can track issues from all your application repositories in one place:
-- Copy the same `github.project` block into each target repository's `.sdlc/sdlc-config.yml`.
-- `pm` and `implement` always pass the full target-repo issue URL (`https://github.com/<target.slug>/issues/<NNN>`) to `gh project item-add`.
-
-### Batch Implementation Across Repos
-Because a single GitHub PR can only close issues in its own repository, **`implement` batch mode never mixes repositories in one PR**. If you pass issues spanning multiple repos, `implement` splits them by repository and asks which repo's batch to run first.
-
-### Cross-Repo Contracts & Post-Merge Reconciliation
-When a merged PR changes a normative contract in `<specs>/contracts/` or alters a public service/API surface:
-- The target repo's `implement` PR updates its own `<specs>/`.
-- During post-merge reconciliation, `pm` explicitly checks the umbrella's cross-system overview docs in `<pm_docs>/architecture/code/` so system-wide `Current State` descriptions never drift silently.
+1. **Only `role: target` repos receive issues.** Entries marked `role: tooling` are never routed to.
+2. **Each `target` repo owns its own `.sdlc/`.** Consumers read **that target repo's** `sdlc-config.yml` and `repo-structure.md` for its GitHub slug, `folders`, layers, LOC ceiling, and quality gates.
+3. **Fail loudly on missing checkouts.** Clone each sibling repo listed in `repos.yml` yourself using `clone_url`. If a sibling checkout is missing, consumers stop with a hard error — never falling back to the `project` repo's config.
+4. **All decisions live in the `project` repo (`wiki/decisions/`).** Zero duplicate ADRs inside `target` repos; `target` repo `CLAUDE.md` and `specs/` link to decision records by full GitHub URL when needed.
+5. **Cross-repo issue references** always use `owner/repo#N` (bare `#N` is only used inside the repo owning the issue).
+6. **Issue chooser routing (`contact_links`):** In the `project` repo, `.github/ISSUE_TEMPLATE/config.yml` routes humans clicking *New Issue* directly to each `target` repo's issue picker (while keeping `idea.yml`, `research.yml`, and `docs-task.yml` available locally).
+7. **Shared GitHub Project v2 board:** Copy the same `github.project` block into each `target` repo's `sdlc-config.yml` (which `setup` offers automatically via `project_repo`). Issues from every `target` repo land on one shared board using their full target-repo URLs.
+8. **Batch implementation:** One PR can only close issues in its own repo, so `implement` batch mode splits mixed-repo issue sets by repository.

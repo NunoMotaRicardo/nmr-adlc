@@ -26,4 +26,5 @@
 ### Reference
 - [Skills Reference](Skills-Reference)
 - [`.sdlc/` Contract Spec](https://github.com/NunoMotaRicardo/nmr-adlc/blob/main/docs/sdlc-contract.md)
-- [Templates](https://github.com/NunoMotaRicardo/nmr-adlc/tree/main/templates/sdlc)
+- [`.sdlc/` Templates](https://github.com/NunoMotaRicardo/nmr-adlc/tree/main/templates/sdlc)
+- [GitHub Templates](https://github.com/NunoMotaRicardo/nmr-adlc/tree/main/templates/github)

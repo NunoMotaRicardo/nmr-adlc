@@ -26,7 +26,7 @@ flowchart LR
 
 1. **You own outward state.** Agents draft plans, write docs, implement code, and review diffs — but **you** review synthesized docs before GitHub issues are created, **you** confirm risky scopes or batch plans before worktrees start, and **you** always approve and merge pull requests. No skill auto-merges or submits a GitHub `APPROVE` event.
 2. **Zero repo hardcoding.** Skills contain no project names, branch names, folder paths, or test commands. Every repository defines its own layout, quality gates, worktree conventions, and documentation folders in `.sdlc/`. If a required config file is missing, skills stop and tell you rather than guessing.
-3. **Clear ownership boundaries.** Planning docs (`<pm_docs>/`) are owned by `pm`. Technical specs (`<specs>/`), user docs (`<user_docs>/`), code, and tests are written by `implement` in the same PR as the code change. Discovery skills (`brainstorm`, `research`, `prototype`, `diagnose`) are read-only or throwaway and return their findings to `pm`.
+3. **Clear ownership & Hot/Cold context boundaries.** Plans (`plans/`), unified decisions (`decisions/`), modular current-state specs (`specs/`), and human docs (`user_docs`) each have one home — keeping hot agent context small while preserving full history and artifacts for humans. Discovery skills (`brainstorm`, `research`, `prototype`, `diagnose`) are read-only or throwaway and return their findings to `pm`.
 4. **Fresh contexts for adversarial checks.** In `implement` and `pr-review`, the coder, internal reviewer, and two-axis diff reviewer run in fresh subagent contexts (or explicit inline phases where a tool lacks subagents) so review judgement isn't biased by the author's reasoning.
 5. **Tool-neutral Agent Skills.** Every skill is a plain `SKILL.md` package distributed via the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace for Claude Code, Antigravity, Gemini CLI, Codex, Copilot CLI, and Cursor.
 
@@ -51,9 +51,9 @@ flowchart LR
 ### Configuration & Architecture
 | Page | What you'll learn |
 |---|---|
-| **[Repository Configuration (`.sdlc/`)](Repository-Configuration)** | File-by-file guide to `sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`, and `repos.yml`. |
-| **[Documentation & Specs](Documentation-and-Specs)** | How `<specs>/`, `<pm_docs>/`, and `<user_docs>/` divide responsibilities and stay in sync. |
-| **[Multi-Repo Mode](Multi-Repo-Mode)** | Running one umbrella planning repo that routes issues to multiple sibling application repositories. |
+| **[Repository Configuration (`.sdlc/`)](Repository-Configuration)** | File-by-file guide to `sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`, `repos.yml`, and GitHub Issue/PR templates. |
+| **[Documentation & Specs](Documentation-and-Specs)** | How `plans`, `decisions`, `specs`, and `user_docs` separate hot context from cold permanent records. |
+| **[Multi-Repo Mode](Multi-Repo-Mode)** | Separating a `project` repo from managed `target` repos (code, operations, IaC, docs) via `repos.yml` and `project_repo`. |
 
 ### Reference
 | Page | What you'll learn |
