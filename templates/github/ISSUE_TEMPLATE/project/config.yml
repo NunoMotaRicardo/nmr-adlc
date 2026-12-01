@@ -1,0 +1,8 @@
+# Issue chooser config for a `role: project` (umbrella) repo.
+# Add one `contact_links` entry per `role: target` repo from `.sdlc/repos.yml`
+# so code, bug, and operational issues are filed directly in the repo whose PR closes them.
+blank_issues_enabled: false
+contact_links:
+  - name: Open an issue in <target-repo>
+    url: https://github.com/<owner>/<target-repo>/issues/new/choose
+    about: Features, bugs, and code/ops/infra work for <target-repo> (issues live in the repo whose PR closes them).
