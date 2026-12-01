@@ -1,7 +1,7 @@
 {
   "name": "adlc",
   "displayName": "ADLC",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Developer lifecycle skills: brainstorm, research, PM, implement, PR review, diagnose, prototype, and repo setup.",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
