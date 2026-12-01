@@ -1,0 +1,29 @@
+name: Project Docs / Decisions Task
+description: Update human functional docs, topology, or decision records in this project repo
+labels: ["docs"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What documentation or decision record needs to be added or updated.
+    validations:
+      required: true
+
+  - type: textarea
+    id: refs
+    attributes:
+      label: Plan & Target Repo Refs
+      description: Links to related plans, target-repo specs, or merged PRs.
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: What must be accurate and in place before closing.
+      placeholder: |
+        - [ ] Evergreen docs stay present-tense and link to target-repo specs rather than duplicating rules
+    validations:
+      required: true

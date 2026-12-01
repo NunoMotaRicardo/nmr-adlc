@@ -1,19 +1,19 @@
 # Quality gates — <repo>
 
-<!-- Prose companion to `quality_gates.*` in sdlc-config.yml. The commands themselves live ONLY there.
-     Read by /pr-review (to know what CI already covers) and the reviewer (e.g. where SAST runs). -->
+<!-- Prose companion to `quality_gates.*` in sdlc-config.yml. Runnable commands live ONLY there.
+     Explains CI alignment, security scanning placement, and human merge requirements. -->
 
 ## Gates
 
-- Commands: see `quality_gates.*` in `sdlc-config.yml` (test, lint, format_check, type_check).
-- CI: `<.github/workflows/ci.yml>` runs <the same commands>. Local gates and CI must not disagree.
-- Security scanning (SAST/dependency audit): <tool, where it runs — skills leave it to this gate>.
+- Commands: see `quality_gates.*` in `.sdlc/sdlc-config.yml` (`test`, `lint`, `format_check`, `type_check`).
+- CI: `<.github/workflows/ci.yml>` runs the exact same commands so local and CI cannot disagree.
+- Security scanning (SAST / dependency audit): `<tool and where it runs — reviewers defer SAST to this gate, or none>`.
 
 ## Merge requirements
 
-<!-- Required checks, review count, branch protection, coverage threshold, decision-capture rules, etc. -->
+<!-- Required status checks, review rules, branch protection, coverage thresholds, etc. -->
 
-## Repos without code gates
+## Non-code repos (docs / ops / infra)
 
-<!-- If the repo is docs-only and `quality_gates` is empty, say so and name what stands in for a gate
-     (e.g. a link checker for wiki/). Delete this section otherwise. -->
+<!-- If `quality_gates` runs link-checking, YAML validation, or IaC linters (or is empty), state what
+     stands in for code gates here. Delete this section for standard application repos. -->
