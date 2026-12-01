@@ -1,11 +1,10 @@
 name: Sync wiki
 
-# Mirrors `folders.user_docs` (from .sdlc/sdlc-config.yml; default `wiki`) to the GitHub Wiki.
-# Install as .github/workflows/wiki-sync.yml. If `folders.user_docs` is not `wiki`, update
-# the `paths` filter and the `rsync` source below.
-# Note: `folders.plans` lives outside `user_docs`, so plans and prototype artifacts are never synced.
-#
-# One-time setup: enable Wikis in repo settings and create one initial page by hand,
+# Mirrors the user-docs folder to the GitHub wiki of this repo.
+# Install as .github/workflows/wiki-sync.yml. `wiki` below is the default user-docs folder
+# (`user_docs` in .sdlc/repo-structure.md): if the repo uses another, change it in the `paths`
+# filter and the `rsync` source.
+# One-time setup: enable Wikis in repo settings and create a first page by hand,
 # otherwise the <repo>.wiki.git repository does not exist yet.
 on:
   push:
@@ -30,11 +29,8 @@ jobs:
         run: |
           git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
 
-      - name: Mirror user_docs folder (deletions included)
+      - name: Mirror the user-docs folder (deletions included)
         run: rsync -a --delete --exclude '.git' wiki/ "$RUNNER_TEMP/wiki/"
-
-      # Optional: when `wiki_sync.auto_sidebar: true`, add a sidebar-generation step here
-      # (or run a repo script) so _Sidebar.md is built automatically without manual/agent edits.
 
       - name: Commit and push
         working-directory: ${{ runner.temp }}/wiki
