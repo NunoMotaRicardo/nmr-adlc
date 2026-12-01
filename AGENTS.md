@@ -14,7 +14,6 @@ Tool-neutral skills for the full dev lifecycle (brainstorm → research → plan
 ```
 skills/<name>/             one skill each (+ supporting briefs next to SKILL.md)
 templates/sdlc/            templates the `setup` skill copies into a target repo's .sdlc/
-templates/github/          GitHub Issue Form and PR templates copied into .github/ by role
 docs/sdlc-contract.md      reference for the .sdlc contract
 assets/                    plugin icons (icon.svg, logo.png)
 .antigravity-plugin/       Antigravity manifest
