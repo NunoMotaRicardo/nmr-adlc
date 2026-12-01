@@ -1,13 +1,15 @@
 {
   "name": "adlc",
+  "displayName": "ADLC",
   "version": "0.2.0",
-  "description": "Developer lifecycle skills: brainstorm, research, PM, implement, PR review, diagnose, prototype and repo setup.",
+  "description": "Developer lifecycle skills: brainstorm, research, PM, implement, PR review, diagnose, prototype, and repo setup.",
   "author": {
     "name": "NunoMotaRicardo"
   },
   "homepage": "https://github.com/NunoMotaRicardo/nmr-adlc",
   "repository": "https://github.com/NunoMotaRicardo/nmr-adlc",
   "license": "MIT",
+  "category": "Productivity",
   "keywords": [
     "sdlc",
     "skills",
@@ -15,5 +17,6 @@
     "implementation",
     "review"
   ],
+  "logo": "./assets/logo.png",
   "skills": "./skills/"
 }

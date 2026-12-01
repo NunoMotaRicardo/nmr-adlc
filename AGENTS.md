@@ -12,20 +12,23 @@ Tool-neutral skills for the full dev lifecycle (brainstorm → research → plan
 
 ## Layout
 ```
-skills/<name>/          one skill each (+ supporting briefs next to SKILL.md)
-templates/sdlc/         templates the `setup` skill copies into a target repo's .sdlc/
-docs/sdlc-contract.md   reference for the .sdlc contract
-plugin.json             portable manifest (Copilot, Codex, Antigravity)
-.claude-plugin/         Claude Code manifest
-.cursor-plugin/         Cursor manifest
-gemini-extension.json   Gemini CLI manifest
-wiki/                   documentation, mirrored to the GitHub wiki
+skills/<name>/             one skill each (+ supporting briefs next to SKILL.md)
+templates/sdlc/            templates the `setup` skill copies into a target repo's .sdlc/
+docs/sdlc-contract.md      reference for the .sdlc contract
+assets/                    plugin icons (icon.svg, logo.png)
+.antigravity-plugin/       Antigravity manifest
+.claude-plugin/            Claude Code & Copilot CLI manifest
+.codex-plugin/             Codex manifest
+.cursor-plugin/            Cursor manifest
+gemini-extension.json      Gemini CLI manifest
+scripts/                   check-versions.sh, release.sh
+wiki/                      documentation, mirrored to the GitHub wiki
 ```
 
 ## Conventions
 - A config key used by a skill must appear in `templates/sdlc/sdlc-config.yml` and `docs/sdlc-contract.md`. Keep them in sync.
-- The four manifests carry the same name/version/description; bump the version in all of them together and tag `vX.Y.Z`.
-- Before release, grep for leaked project-specific names and IDs.
+- All five manifests carry the same name and SemVer version; never hand-edit versions — add a `CHANGELOG.md` entry under `## [Unreleased]` and run `scripts/release.sh X.Y.Z` (it does not push). Do not add a root `plugin.json` (it shadows `.antigravity-plugin/plugin.json`).
+- Before release, run `scripts/check-versions.sh` and grep for leaked project-specific names and IDs.
 
 ## Wiki
 - `wiki/` is the source of truth; `Home.md` is the landing page. Do not edit the GitHub wiki directly: `wiki-sync` overwrites it on push to `main`.
