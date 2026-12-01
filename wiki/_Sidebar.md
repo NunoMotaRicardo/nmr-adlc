@@ -1,0 +1,29 @@
+### [Home](Home)
+
+---
+
+### Getting Started
+- [Installation & Setup](Installation-and-Setup)
+- [Workflow Overview](Workflow-Overview)
+
+---
+
+### The Lifecycle
+- [Discovery & Exploration](Discovery-and-Exploration)
+- [Planning & PM](Planning-and-PM)
+- [Implementation Loop](Implementation-Loop)
+- [PR Review & Feedback](PR-Review-and-Feedback)
+
+---
+
+### Configuration & Architecture
+- [Repository Configuration (.sdlc)](Repository-Configuration)
+- [Documentation & Specs](Documentation-and-Specs)
+- [Multi-Repo Mode](Multi-Repo-Mode)
+
+---
+
+### Reference
+- [Skills Reference](Skills-Reference)
+- [`.sdlc/` Contract Spec](https://github.com/NunoMotaRicardo/nmr-adlc/blob/main/docs/sdlc-contract.md)
+- [Templates](https://github.com/NunoMotaRicardo/nmr-adlc/tree/main/templates/sdlc)

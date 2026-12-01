@@ -1,10 +1,6 @@
-# adlc — agentic planning and coding workflow
+# adlc — Agentic Developer Lifecycle
 
-My day-to-day workflow for building software with AI agents, packaged as a plugin: from a half-formed idea, to a written plan, to GitHub issues, to a reviewed pull request.
-
-I built it for myself, but it isn't tied to my projects. It works in any GitHub repo, and anyone is welcome to use it and [contribute](#contributing).
-
-## The workflow
+A tool-neutral plugin implementing a structured agentic developer lifecycle (ADLC) for GitHub repositories: from a rough idea, through brainstorming, discovery, planning, and issue slicing, to isolated worktree implementation, two-axis PR review, and post-merge reconciliation.
 
 ```
 idea ─▶ brainstorm ─▶ research / prototype / diagnose ─▶ pm ─▶ implement ─▶ pr-review
@@ -12,66 +8,94 @@ idea ─▶ brainstorm ─▶ research / prototype / diagnose ─▶ pm ─▶ i
                                          plans · docs · issues · board
 ```
 
-| Skill | What it does |
-|---|---|
-| `brainstorm` | Interviews you one question at a time, with a recommended answer for each, until a diffuse idea becomes resolved work items. |
-| `research` | Investigates a question against primary sources and returns cited findings. |
-| `prototype` | Builds throwaway code to answer a design question, keeps the answer, deletes the code. |
-| `diagnose` | Finds the cause of a defect or anomaly when the mechanism isn't known. |
-| `pm` | Owns the backlog and its docs: keeps a plan up to date, writes it up in the planning docs, slices it into GitHub issues, and reconciles after merges. |
-| `implement` | Takes one issue (or a batch) to a merge-ready PR: a feasibility gate, a coder, a reviewer (max 3 rounds), then drives every review comment to resolved. |
-| `pr-review` | Reviews changes against the repo's standards and its specs and posts one real GitHub PR review with inline comments. |
-| `setup` | Creates the repo-side configuration the other skills read. Run it once per repo. |
+> **Full documentation lives on the [Wiki](https://github.com/NunoMotaRicardo/nmr-adlc/wiki).**
+
+---
+
+## Prerequisites
+
+- **`git`** (with worktree support)
+- **[GitHub CLI (`gh`)](https://cli.github.com/)**, authenticated (`gh auth status`)
+- **`jq`** (used by `pr-review` to assemble GitHub review payloads)
+- **Optional — GitHub Project v2 board**: requires the `read:project` and `write:project` token scopes:
+  ```bash
+  gh auth refresh -s read:project -s write:project
+  ```
+
+---
 
 ## Install
 
-**Claude Code**
+### Claude Code
 
 ```bash
 claude plugin marketplace add NunoMotaRicardo/nmr-plugins
 claude plugin install adlc@nmr-plugins
 ```
 
-**Codex, Copilot CLI, Cursor** — add the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace in your tool and install `adlc`.
-
-**Antigravity**
+### Antigravity
 
 ```bash
 agy plugin install https://github.com/NunoMotaRicardo/nmr-adlc
 ```
 
-**Gemini CLI**
+### Gemini CLI
 
 ```bash
 gemini extensions install https://github.com/NunoMotaRicardo/nmr-adlc
 ```
 
-The skills are plain Agent Skills (`skills/<name>/SKILL.md`), so any tool that reads that format can use them. I develop against Claude Code; the other tools are supported on a best-effort basis.
+### Codex, Copilot CLI, and Cursor
 
-## Getting started
+Add the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace in your tool and install `adlc`.
 
-1. Install the plugin.
-2. In your repo, run the `setup` skill. It detects your default branch, GitHub owner and repo, and test/lint/type-check commands, asks where your docs live, asks you to confirm everything, and writes a `.sdlc/` folder. In an existing repo it looks at the folders you already have and proposes how to adapt them.
-3. Start with `brainstorm`, or open a plan with `pm`.
+> The skills are plain [Agent Skills](https://agentskills.io/) (`skills/<name>/SKILL.md`), so any tool supporting that format can load them. Primary development targets Claude Code; the other tools are supported on a best-effort basis.
 
-Requirements: `git` and an authenticated [`gh`](https://cli.github.com/). The optional project board needs the `read:project` and `write:project` token scopes (`gh auth refresh -s read:project -s write:project`).
+---
 
-## How it is configured
+## Repository Setup
 
-Everything repo-specific lives in the target repo's `.sdlc/` folder, never in the skills: GitHub identifiers, branch and worktree conventions, quality-gate commands, an optional project board, and three documentation folders:
+Everything repo-specific lives in the target repository's `.sdlc/` folder — never hardcoded in the skills. Configure each repository once before running the lifecycle skills:
 
-| Folder | Default | Holds |
-|---|---|---|
-| Technical specs | `specs/` | Contracts, schemas and invariants, updated with the code |
-| Planning docs | `docs/` | Plans, product docs, decision records, architecture docs, owned by `pm` |
-| User docs | `wiki/` | How to install, configure and use the software; optionally mirrored to the GitHub wiki |
- A single repo works out of the box; an optional `repos.yml` lets one planning repo route issues to several application repos. See [`docs/sdlc-contract.md`](docs/sdlc-contract.md) for the full reference and [`templates/sdlc/`](templates/sdlc/) for the templates.
+1. **Run the `setup` skill** inside your target repository (e.g., ask your agent to *"Set up `.sdlc/` configuration for this repository"* or invoke `/setup`).
+   `setup` runs interactively, one question at a time with recommended answers:
+   - Detects your default branch, GitHub `owner`/`repository`/`slug`, and existing documentation folders.
+   - Configures your three documentation folders (`specs`, `pm_docs`, `user_docs`) and proposes how to keep, move, or split any existing folders.
+   - Detects your stack and proposes `quality_gates` (`test`, `lint`, `format_check`, `type_check`) matching your CI, plus the worktree dependency-install command for `tooling.md`.
+   - Configures worktree/branch templates, the per-issue LOC ceiling (`max_changed_loc`), optional automated reviewer logins (`review.bots`), an optional GitHub Project v2 board, optional multi-repo routing (`repos.yml`), and optional GitHub Wiki mirroring.
+2. **Review and commit the generated files.** `setup` never commits or pushes automatically. Review `.sdlc/` (and any `.gitignore` or `.github/workflows/wiki-sync.yml` changes), fill any `<TODO>` markers, and commit them to your default branch.
+3. **Complete optional one-time GitHub steps** (only if enabled during setup):
+   - **GitHub Project board**: ensure `gh` has `read:project` and `write:project` scopes (`gh auth refresh -s read:project -s write:project`).
+   - **GitHub Wiki mirroring**: enable **Wikis** in your repository's GitHub settings and create one initial page manually so `<repo>.wiki.git` exists before the `wiki-sync` workflow runs.
+4. **Start working:** run `brainstorm` to shape a new idea into work items, or `pm` to open or resume a plan.
+
+---
+
+## Documentation
+
+Read the full user documentation on the **[nmr-adlc Wiki](https://github.com/NunoMotaRicardo/nmr-adlc/wiki)**:
+
+- **[Home](https://github.com/NunoMotaRicardo/nmr-adlc/wiki)** — Philosophy, principles, and documentation map
+- **[Installation & Setup](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Installation-and-Setup)** — Detailed install steps, running `setup`, existing-repo migration, and GitHub board/wiki setup
+- **[Workflow Overview](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Workflow-Overview)** — End-to-end ADLC lifecycle, human checkpoints, and ownership boundaries
+- **[Discovery & Exploration](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Discovery-and-Exploration)** — `brainstorm`, `research`, `prototype`, and `diagnose`
+- **[Planning & PM](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Planning-and-PM)** — Plans, synthesis, vertical issue slicing, and post-merge reconciliation
+- **[Implementation Loop](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Implementation-Loop)** — Single-issue and batch modes, worktrees, TDD coder, and internal reviewer gate
+- **[PR Review & Feedback](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/PR-Review-and-Feedback)** — Two-axis `pr-review` (Standards + Spec) and the PR comment triage loop
+- **[Repository Configuration (`.sdlc/`)](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Repository-Configuration)** — File-by-file reference for `.sdlc/`
+- **[Documentation & Specs](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Documentation-and-Specs)** — How `specs`, `pm_docs`, and `user_docs` fit together
+- **[Multi-Repo Mode](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Multi-Repo-Mode)** — Umbrella planning repos and cross-repo issue routing
+- **[Skills Reference](https://github.com/NunoMotaRicardo/nmr-adlc/wiki/Skills-Reference)** — Quick lookup table for all 8 skills
+
+Contributor contract reference: [`docs/sdlc-contract.md`](docs/sdlc-contract.md) and [`templates/sdlc/`](templates/sdlc/).
+
+---
 
 ## Contributing
 
-Contributions are welcome: bug reports, ideas, and pull requests, especially for other AI tools and other ecosystems. Please open an issue first for anything large. Ground rules are in [`AGENTS.md`](AGENTS.md): keep skills tool-neutral, keep repo-specific values out of the skills, and keep the templates and the contract doc in sync with the config keys the skills read.
+Contributions are welcome — bug reports, ideas, and pull requests, especially for other AI tools and ecosystems. Please open an issue first for anything large.
 
-More documentation is on the [wiki](https://github.com/NunoMotaRicardo/nmr-adlc/wiki).
+See [`AGENTS.md`](AGENTS.md) for ground rules: keep skills tool-neutral, keep repo-specific values out of the skills, and keep `templates/sdlc/` and `docs/sdlc-contract.md` in sync with the config keys the skills read.
 
 ## License
 
