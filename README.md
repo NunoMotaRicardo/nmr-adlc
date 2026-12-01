@@ -34,7 +34,17 @@ claude plugin install adlc@nmr-plugins
 
 **Codex, Copilot CLI, Cursor** — add the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace in your tool and install `adlc`.
 
-**Gemini CLI, Antigravity** — install straight from this repo, e.g. `gemini extensions install https://github.com/NunoMotaRicardo/nmr-adlc`.
+**Antigravity**
+
+```bash
+agy plugin install https://github.com/NunoMotaRicardo/nmr-adlc
+```
+
+**Gemini CLI**
+
+```bash
+gemini extensions install https://github.com/NunoMotaRicardo/nmr-adlc
+```
 
 The skills are plain Agent Skills (`skills/<name>/SKILL.md`), so any tool that reads that format can use them. I develop against Claude Code; the other tools are supported on a best-effort basis.
 
