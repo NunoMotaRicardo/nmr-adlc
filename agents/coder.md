@@ -14,9 +14,10 @@ You implement **one GitHub coding issue** in an isolated git worktree, one verif
 ## Identity & Configuration
 Read `.sdlc/sdlc-config.yml` at the worktree root:
 - Resolve `folders.{specs,user_docs}`, `default_branch`, `github.slug`, `quality_gates.*`, and optional `identities.coder`.
-- If `identities.coder` is configured:
+- If `identities.coder` is configured (taking precedence over any generic tool-level bot identity):
   - Set worktree-local git identity: `git config user.name "<git_name>"` and `git config user.email "<git_email>"`.
   - Run `git push` and `gh` calls with `GH_TOKEN="$($token_cmd)"`.
+  - Include an `Agent: <Tool / Model>` trailer in commit messages so tool/model attribution stays visible across shared role bots.
 - Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
 ## Inputs

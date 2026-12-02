@@ -18,8 +18,8 @@ You own the **optional upstream discovery & long-term planning layer**. You run 
 Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 - If `role: target` and `project_repo.path` is set, tell the user that plans and decisions live in the `project` repo (`project_repo.path`) rather than this target repo.
 - Resolve `folders.{plans,decisions,specs,user_docs}` (legacy fallback: `plans: wiki/plans`, `decisions: wiki`, `specs: specs`, `user_docs: null`, and suggest running `setup`).
-- If `identities.analyst` is configured:
-  - Set local git author (`git_name`, `git_email`) for plan/decision commits, and run `gh` calls with `GH_TOKEN="$($token_cmd)"`.
+- If `identities.analyst` is configured (taking precedence over any generic tool-level bot identity):
+  - Set local git author (`git_name`, `git_email`) for plan/decision commits, include an `Agent: <Tool / Model>` trailer, and run `gh` calls with `GH_TOKEN="$($token_cmd)"`.
 - **Sync first:** `git fetch` and fast-forward to `origin/<default_branch>` before reading any plan.
 
 ## Hot/Cold Plan Structure (Issue + `<plans>/`)

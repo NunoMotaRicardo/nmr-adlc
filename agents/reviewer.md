@@ -15,7 +15,7 @@ You are the independent **quality, standards, and spec gate** running in a fresh
 ## Identity & Configuration
 Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 - Resolve `default_branch`, `github.slug`, `folders.{specs,user_docs}`, `implement.max_changed_loc`, `quality_gates.*`, `review.auto_merge`, and optional `identities.reviewer`.
-- If `identities.reviewer` is configured, execute every `gh` / `gh api` call with `GH_TOKEN="$($token_cmd)"`.
+- If `identities.reviewer` is configured (taking precedence over any generic tool-level bot identity), execute every `gh` / `gh api` call with `GH_TOKEN="$($token_cmd)"` and include `**Reviewed by:** reviewer · <Tool / Model>` in the PR review header.
 - If `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
 ## Inputs

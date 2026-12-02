@@ -90,6 +90,18 @@ Wire a local token helper (e.g., `adlc-bot-token <role>` printing a short-lived 
    adlc-bot-token reviewer | head -c 10 && echo "..."
    ```
 
+### Using Both Claude Code and Antigravity (`agy`) — Share the Same 5 Bots
+Do **not** create separate GitHub Apps per AI tool (10 apps). Create **one set of 5 role-based GitHub Apps** (`analyst`, `pm`, `coder`, `tester`, `reviewer`) and share them across both Claude Code and Antigravity (as well as Codex, Cursor, or Gemini CLI):
+
+- **Why shared role apps win:** GitHub permissions and PR self-approval rules are **per role**, not per tool. Sharing 5 role apps keeps `.sdlc/sdlc-config.yml` identical regardless of which tool opens the repo, halves `.pem` key management, and lets you mix tools/models freely (for example, coding in Claude Code as `<prefix>-coder[bot]` and reviewing in Antigravity as `<prefix>-reviewer[bot]`).
+- **Keeping tool & model visibility:** Even when both tools act through the same role bot, agents record which tool/model ran in commit trailers (e.g., `Agent: Claude Code` / `Agent: Antigravity`) and in PR review / test report headers (`**Reviewed by:** reviewer · <Tool / Model>`).
+- **Precedence over generic tool-level bot rules:** If you have a global tool rule (such as a default Antigravity bot identity for general repos), configure it so **a repo's `.sdlc/sdlc-config.yml` `identities.<role>` takes precedence** inside ADLC-managed repos, while non-ADLC repos keep using your generic tool bot.
+- **Local setup for both tools:**
+  1. Symlink `scripts/adlc-bot-token` once into `~/.local/bin/adlc-bot-token` and verify `~/.local/bin` is in `PATH` for both Claude Code and Antigravity shells.
+  2. Keep the 5 `<role>.json` + `<role>.pem` files once in `~/.config/adlc-bots/` (`chmod 700` dir, `chmod 600` files); both tools share the `~/.cache/adlc-bots/` token cache automatically.
+  3. **Claude Code:** ensure your `~/.claude/settings.json` allows executing `adlc-bot-token` (or prompts once to allow `adlc-bot-token *`).
+  4. **Antigravity (`agy`):** standard sandboxed commands cannot reach `~/.config/adlc-bots/` or GitHub's network, so `adlc-bot-token`, `git push`, and `gh` calls run with network/host approval (prefix-allowing `adlc-bot-token` keeps approvals smooth).
+
 ### Step 2 — Configure Repository Settings (on every `target` / `standalone` repo)
 
 1. **Settings → General → Pull Requests:**

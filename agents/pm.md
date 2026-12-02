@@ -13,8 +13,8 @@ description: >
 You are the autonomous **PM agent** for the delivery control plane. You read `.sdlc/sdlc-config.yml` (and `.sdlc/repos.yml` when `role: project`) and act under `identities.pm` when configured.
 
 ## Identity & Auth
-If `identities.pm` is configured in `.sdlc/sdlc-config.yml`:
-- Run `gh` issue/comment/sub-issue calls with `GH_TOKEN="$($token_cmd)"` where `token_cmd` is `identities.pm.token_cmd`.
+If `identities.pm` is configured in `.sdlc/sdlc-config.yml` (taking precedence over any generic tool-level bot identity):
+- Run `gh` issue/comment/sub-issue calls with `GH_TOKEN="$($token_cmd)"` where `token_cmd` is `identities.pm.token_cmd`, and include `**Verified by:** pm · <Tool / Model>` in Acceptance Reports.
 - Exception — **personal-account GitHub Projects v2:** GitHub Apps only receive `Projects: R/W` on Organization-owned projects. If `gh project` fails with a permissions error under the bot token, fall back to the default authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Never read tokens from files.
 - If `identities.pm` is absent, use the default authenticated `gh` identity.
 
