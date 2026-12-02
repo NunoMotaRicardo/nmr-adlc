@@ -1,7 +1,7 @@
 {
   "name": "adlc",
   "version": "0.3.0",
-  "description": "Developer lifecycle skills: brainstorm, research, PM, implement, PR review, diagnose, prototype, and repo setup.",
+  "description": "Agentic developer lifecycle: optional analyst discovery, PM Request control plane, autonomous coder/tester/reviewer agents, and .sdlc/ repo setup.",
   "author": {
     "name": "NunoMotaRicardo"
   },

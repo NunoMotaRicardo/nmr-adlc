@@ -82,17 +82,19 @@ Inspect manifests at the root (and one level down for monorepos): `package.json`
 
 Propose `quality_gates.test`, `lint`, `format_check`, and `type_check` — preferring the exact commands CI runs. Omit any gate the repo doesn't have (or use `quality_gates: {}` for pure docs/project repos). Confirm each gate, then confirm the fresh-worktree dependency-install command for `tooling.md` (or `none` if none needed).
 
-### 4. Workflow block defaults
+### 4. Workflow, identity & auto-merge defaults
 Confirm, one at a time, with these defaults:
 - `implement.worktree_path` (`.worktrees/issue-{issue}`), `implement.branch` (`issue-{issue}-{slug}`), `implement.max_changed_loc` (`500`).
 - `prototype.worktree_path` (`.worktrees/prototype-{slug}`), `prototype.branch` (`prototype-{slug}`).
-- `review.bots` (automated PR reviewer logins; `[]` is fine).
+- `review.bots` (external automated PR reviewer logins; `[]` is fine).
+- `identities` (optional per-role GitHub Apps for `analyst`, `pm`, `coder`, `tester`, `reviewer`: `git_name`, `git_email`, `token_cmd`). For `target` repos, offer to copy `identities` from `project_repo.path/.sdlc/sdlc-config.yml` if present. Never store secrets.
+- `review.auto_merge` (optional; default `enabled: false`, `merge_method: squash`, `escalate_labels: ["security", "breaking-change", "needs-human-review"]`). Note that autonomous merge requires a separate `identities.reviewer` GitHub App (GitHub forbids self-approval) plus branch protection and `.github/CODEOWNERS`.
 - Offer to add `.worktrees/` to `.gitignore`.
 
 ### 5. GitHub Project board (optional)
 Ask whether the user wants a GitHub Project v2 board. If not, omit `github.project`.
 - If `role: target` and `project_repo.path` exists with `github.project` already configured in its `.sdlc/sdlc-config.yml`, offer to copy that shared `github.project` block directly.
-- Otherwise ask for the board number (or run `gh project list --owner <owner>`), then `gh project list --owner <owner> --format json` for the node ID and `gh project field-list <number> --owner <owner> --format json` for the `Status` field ID and option IDs; map option names to `backlog`, `ready`, `in_progress`, `in_review`, `done` and confirm.
+- Otherwise ask for the board number (or run `gh project list --owner <owner>`), then `gh project list --owner <owner> --format json` for the node ID and `gh project field-list <number> --owner <owner> --format json` for the `Status` field ID and option IDs; map option names to `backlog`, `ready`, `in_progress`, `in_review`, `sign_off` (non-blocking PM approval), and `done`, and confirm.
 - On `missing required scopes`, tell the user to run `gh auth refresh -s read:project -s write:project` themselves and retry after they confirm.
 
 ### 6. Companion `.sdlc/` prose docs
@@ -103,11 +105,11 @@ Fill from `templates/sdlc/` using what you detected:
 
 Mark anything you could not determine as `<TODO: ...>` rather than guessing.
 
-### 7. GitHub Issue Forms and PR template (`.github/`)
+### 7. GitHub Issue Forms, PR template & `CODEOWNERS` (`.github/`)
 Ask whether to install the canonical GitHub templates from `<this skill's directory>/../../templates/github/`, honouring the no-overwrite rule:
-- **`role: project`:** copy `templates/github/ISSUE_TEMPLATE/project/*` (`idea.yml`, `research.yml`, `docs-task.yml`, `config.yml`) into `.github/ISSUE_TEMPLATE/`. Populate `config.yml`'s `contact_links` automatically with one entry per `role: target` repo from `.sdlc/repos.yml`.
-- **`role: target`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (`work-item.yml`, `bug.yml`, `research.yml`, `parent.yml`, `config.yml`, plus `operational.yml` if the repo handles live ops/backfills) into `.github/ISSUE_TEMPLATE/`, and copy `templates/github/pull_request_template.md` into `.github/pull_request_template.md`.
-- **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus `templates/github/ISSUE_TEMPLATE/project/idea.yml` (optional) into `.github/ISSUE_TEMPLATE/`, and copy `templates/github/pull_request_template.md` into `.github/pull_request_template.md`.
+- **`role: project`:** copy `templates/github/ISSUE_TEMPLATE/project/*` (`request.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml`, `config.yml`) into `.github/ISSUE_TEMPLATE/`. Populate `config.yml`'s `contact_links` automatically with one entry per `role: target` repo from `.sdlc/repos.yml`.
+- **`role: target`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (`work-item.yml`, `bug.yml`, `research.yml`, `parent.yml`, `config.yml`, plus `operational.yml` if the repo handles live ops/backfills) into `.github/ISSUE_TEMPLATE/`, copy `templates/github/pull_request_template.md`, and copy `templates/github/CODEOWNERS` (substituting `@<owner>` and confirming sensitive paths).
+- **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus `request.yml`, `plan.yml`, and optional `idea.yml` from `project/` into `.github/ISSUE_TEMPLATE/`, plus `pull_request_template.md` and `CODEOWNERS`.
 
 ### 8. Sync `user_docs` to the GitHub Wiki & scaffold folders (optional)
 Skip wiki sync if `folders.user_docs` is `null`. Otherwise ask whether to mirror `folders.user_docs` to the GitHub Wiki (if an existing wiki-sync workflow is found, propose updating it rather than adding a second one):

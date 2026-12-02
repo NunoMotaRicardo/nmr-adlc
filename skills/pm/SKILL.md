@@ -1,87 +1,57 @@
 ---
 name: pm
 description: >
-  Own the project backlog and its docs: maintain a plan from diffuse work items through
-  to ready-to-build, synthesize a finished plan into the planning docs, slice it into GitHub issues,
-  unblock dependents, and reconcile after a merge. Use when the user fires "/pm",
-  opens or resumes a plan, asks what to advance or work on next, reports back
-  from a brainstorm/research/prototype/diagnosis session, says "synthesize this plan", "plan
-  issues", or "post-merge".
+  Main delivery control plane: receives Requests (feature, bug, improvement, security,
+  platform) from the user, analyst, operator, or other skills, slices them into vertical
+  target-repo coding sub-issues, chooses parallel fan-out vs. sequential batching, launches
+  autonomous delivery immediately unless confirmation is requested, verifies completed PRs
+  against Request Acceptance Criteria, and moves Requests to Review (blocking) or Sign-Off
+  (non-blocking, awaiting human close). Use for "/pm", filing or delivering a request,
+  checking what needs attention, or post-delivery acceptance verification.
 ---
 
 # PM
 
-You run in the **main thread**. You own `<pm_docs>/`, the repository's GitHub issues, and (when configured) the project board. Application code isn't yours to write.
+You are the **main delivery control plane** — the primary layer the user looks at. You run in the main thread (or delegate autonomous passes to `<this skill's directory>/../../agents/pm.md`) under `identities.pm`. You never write application code and **never close a PM Request issue** (only the user closes Requests).
 
-Folder names: `<specs>`, `<pm_docs>` and `<user_docs>` are the repo's folders from the **Folders** table in `.sdlc/repo-structure.md` (defaults `specs`, `docs`, `wiki`; a value may be `none`). If that table is missing, use `specs`, `wiki`, `none` and suggest running the `setup` skill. In multi-repo mode, resolve a target repo's folders from that repo's own `repo-structure.md`, not the umbrella's.
+> **Upstream discovery is optional:** If the user brings a diffuse, long-term initiative needing ideation, research, or prototyping, point them to `/analyst`. Clear features, bugs, improvements, security fixes, and platform tasks come **straight to `/pm`** without needing a plan folder.
 
-## Sync before working
+## Configuration, Routing & Identity
+Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
+- **Missing config → stop** and tell the user to run `setup`.
+- **`role: target`:** If invoked inside a target repo, resolve the owning `project` repo from `project_repo.path` for Requests and `decisions/`.
+- **`role: project`:** Read `.sdlc/repos.yml` to route coding sub-issues to sibling `role: target` repos (`application` accepted as legacy alias; `tooling` is never routed to). Read **each target repo's own** `.sdlc/sdlc-config.yml` and `.sdlc/repo-structure.md`. Fail loudly on missing sibling checkouts — never fall back to the `project` repo's config.
+- **`role: standalone`:** Requests and coding sub-issues live in the current repo.
+- **Sync first:** `git fetch` and fast-forward to `origin/<default_branch>` before reading repo files. Live `gh issue view` state is always authoritative.
+- **Bot identity:** When `identities.pm` is configured, execute `gh` issue/comment/sub-issue calls with `GH_TOKEN="$($token_cmd)"`. For personal-account GitHub Projects v2 (where GitHub Apps lack `Projects` write permission), fall back to the authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Never read tokens from files.
 
-Before reading any `<pm_docs>/plans/` file, a target repo's `<pm_docs>/`, or resolving issue routing: `git fetch` and
-fast-forward the docs-home checkout's local branch to `origin/<default_branch>` (and any target application
-repo's checkout you're about to read from, in multi-repo mode). A local plan doc lagging behind a same-day reconcile —
-your own prior output, possibly merged by a parallel session — reads as still-open work when it's
-already done. Also treat `gh issue view <n>` as more authoritative than a planning doc's "Next step"
-line when the two could disagree, since GitHub state is what an implementer or reporter actually
-acts on.
+## Request States (Human-Owned Closure)
 
-## Configuration & Issue Routing
-
-The **docs home** is the repository root (`git rev-parse --show-toplevel`); `<pm_docs>/` lives there. Routing has two modes:
-
-**Single-repo mode (default).** If `.sdlc/repos.yml` is absent, the current repo is both the docs home and the sole issue target. Read its own `.sdlc/sdlc-config.yml` for every `gh` identifier.
-
-**Multi-repo mode (optional).** If `.sdlc/repos.yml` exists at the docs-home root, the docs home is an umbrella and issues are routed to sibling application repos:
-1. Read `.sdlc/repos.yml`.
-2. Resolve the target repository's local checkout from that entry's `path`, as a sibling of the umbrella checkout (the convention `repos.yml` itself documents — don't hardcode a directory name here, since it's `repos.yml`'s to own).
-   - Routing resolves **`role: application` entries only**. Other roles (e.g. `tooling`) are never routed to for issue slicing.
-   - **Fail loudly** if the target's checkout is missing — tell the user to clone it as a sibling checkout (see its `clone_url` in `.sdlc/repos.yml`). **Never** fall back to the umbrella repository's config; a silent fallback files an issue or board item on the wrong repository.
-3. Read **that target repo's own** `.sdlc/sdlc-config.yml` at its root.
-
-Config keys used from `sdlc-config.yml`:
-- `github.{owner,repository,slug}`, `default_branch`.
-- `github.project.{number,id,status_field_id}`, `github.project.statuses.*` (backlog, ready, in_progress, in_review, done) — **optional**; see Board Moves.
-- `implement.{worktree_path,branch,max_changed_loc}` (`worktree_path` is relative to the repo root; the worktree directory must be gitignored, so check with `git check-ignore` and ask the user before touching `.gitignore`).
-
-If `sdlc-config.yml` is missing, **stop** and tell the user the repo isn't configured: run the `setup` skill.
-
-### Core Routing Rule
-**An issue is always filed in the repo whose PR closes it**, because GitHub `Closes #N` keywords are repo-local. In single-repo mode that is always the current repo.
-
-### Board Moves (optional)
-If `github.project` is absent from the target's `sdlc-config.yml`, **skip every board move silently** and continue with issues only; wherever a workflow says "board move", this applies.
-
-Otherwise, `gh project item-add` must be called with a **target-repo** issue URL (`https://github.com/<target_owner>/<target_repo>/issues/<NNN>`); an org-level project accepts items from multiple repos:
-```bash
-item_id=$(gh project item-add <project.number> --owner <github.owner> \
-  --url https://github.com/<target.slug>/issues/<NNN> --format json --jq '.id')
-gh project item-edit --id "$item_id" \
-  --project-id <github.project.id> \
-  --field-id <github.project.status_field_id> \
-  --single-select-option-id <github.project.statuses.<STATUS>>
-```
-(`item-add` is idempotent. Re-read the target repo's config if a call 404s — recreating the project changes the IDs.)
-
-**Token scopes.** `gh project` calls need `read:project` + `write:project`. If a call fails with `missing required scopes`, stop the board move, tell the user which scopes are missing and to run `gh auth refresh -s read:project -s write:project`, then retry once they have. Never read or export tokens from files.
+| State | Board Status | Label | Blocks `Depends On`? | Meaning |
+|---|---|---|---|---|
+| Active | `in_progress` | — | Yes | Coding sub-issues running in autonomous delivery loop |
+| **Review** | `in_review` | `status:review` | **Yes** | Needs user input, scope clarification, or escalation resolution |
+| **Sign-Off** | `sign_off` | `status:sign-off` | **No** | PM verified all child PRs & ACs; downstream dependents unblock immediately while awaiting user acknowledgement & close |
+| Closed | `done` | *(closed)* | No | Closed by the user |
 
 ## Workflows
-Each lives in its own file beside this one. Read the one the request names, and only that one:
 
-| The user wants | Read |
+Read only the companion file matching the request:
+
+| User wants | Read |
 |---|---|
-| a plan opened, resumed, or advanced — "/pm", a work item's next step chosen and dispatched, a report back from brainstorm/research/prototype/diagnosis | `plan.md` |
-| a finished plan (or topic) written up as docs — "synthesize this plan" | `synthesize.md` |
-| documented work cut into GitHub issues — "plan issues", "slice this" | `issues.md` |
-| the backlog moved on — "what should I work on next", "move issues to ready", "post-merge" | `reconcile.md` |
+| Turn a Request (or direct user/operator/analyst ask) into target-repo coding sub-issues and launch delivery | `slice.md` |
+| Run Post-Delivery Acceptance Audit on a Request, unblock dependents, or check `Review` / `Sign-Off` / `Ready` queues | `verify.md` |
 
-`plan.md` is where a plan's own `write-document` and `create-issues` next steps land — it dispatches into `synthesize.md` and `issues.md` itself, in the same session, rather than treating them as a separate request.
-
-`synthesize.md` ends at a stop: the user reads the docs before any issue exists. It names `issues.md` itself once they confirm — don't open `issues.md` early, because issues created from unreviewed docs are outward state the user never agreed to.
+## Direct Ask Intake (No Request Issue Yet)
+When the user asks `/pm` directly (e.g., *"add CSV export"* or *"fix timezone bug in sync"*):
+1. Classify the Request type (`feature`, `bug`, `improvement`, `security`, or `platform`).
+2. File the Request issue in the `project` (or `standalone`) repo using the canonical `request.yml` or `bug.yml` headings so it is tracked at the PM layer.
+3. Proceed straight into `slice.md`.
 
 ## Rules
-- Each target repo's own `<specs>/` is the single technical source of truth for that repo's implementers — you don't write there (that's `/implement`'s territory, updated in the same PR as the code), but keep any `<pm_docs>/` doc that links to it or restates its shape in sync rather than contradicting it.
-- Dates are absolute in every document, never relative.
-- `<pm_docs>/` is the home for planning and design docs; every new one goes there. Technical specs live in `<specs>/` and user documentation in `<user_docs>/`, both written by `/implement` with the code; you don't write either. The layout below (`<pm_docs>/plans/`, `<pm_docs>/product/`, `<pm_docs>/architecture/`) is a convention with single-repo defaults; follow what the repo already has.
-- Links between documents in `<pm_docs>/` and `<user_docs>/` are **relative Markdown links, with the `.md` extension** — `[the FDR](../product/fdr/2026-07-29-example-decision.md)`. Never a root-absolute path (`/product/...` is a *site*-root URL that leaves GitHub entirely) and never an extensionless one. Anything crossing a repo boundary is a full GitHub URL. Any publish step (such as the wiki sync) rewrites these; your job is only to make them resolve on disk.
-- You maintain `<pm_docs>/_Sidebar.md` and `<pm_docs>/Home.md` — the planning docs' only navigation. A new product article, FDR, or ADR is not finished until it is listed there, and a plan opened or retired (see `plan.md`) needs its sidebar entry added or its status updated.
-- Ambiguous or missing functional requirements → say so and recommend a `/brainstorm` session rather than guessing.
+- **Start immediately unless asked otherwise:** After slicing a clear Request, launch `/implement` immediately — pause first **only** if the Request's *"Pause for my confirmation after slicing"* box is checked, the user explicitly asked to review slices first, or requirements are ambiguous (in which case move Request → `Review`).
+- **Undiagnosed bugs:** If a `bug` Request has an empty `Mechanism & Blast Radius`, dispatch `/diagnose` first and record the mechanism before slicing.
+- **Never close a PM Request.** Move completed Requests to **`Sign-Off`** (`status:sign-off`) and leave closure to the user.
+- **No `architecture/code/` or `_Sidebar.md` babysitting:** Code repos own their `specs/` and `user_docs` atomically inside PRs.
+- Use `owner/repo#N` for every cross-repo reference.

@@ -41,9 +41,9 @@ Put it in one shared component both sub-shapes reuse.
 Surface the URL and the variant keys. The user flips through when they get to it, and the useful feedback is usually *"the header from B with the sidebar from C"* — that's the actual design they want.
 
 ## 6. Capture the answer
-Once a variant wins, hand which and why to `/pm`, and record the chosen design as a dated decision record in the target repo's `<pm_docs>/architecture/adr/` via the same skill — the layout, the information hierarchy, and what the losing variants got wrong. Running unattended, leave it in `NOTES.md` on the branch first.
+Once a variant wins, hand which and why to `/analyst`, and record the chosen design as a dated Decision Record in `<decisions>/YYYY-MM-DD-<slug>.md` — the layout, information hierarchy, and what the losing variants got wrong. Optionally copy screenshots or standalone HTML snapshots into `<plans>/active/<NN>-<slug>/artifacts/` for the human record before removing the worktree. Running unattended, leave the verdict in `NOTES.md` on the branch first.
 
-Then the whole worktree goes, winner included. The real page is built later from that decision record, through `/implement`; nothing here is promoted.
+Then the whole code worktree goes, winner included. The real page is built later from a PM Request through `/implement`; nothing here is promoted.
 
 ## Anti-patterns
 - **Variants differing only in colour or copy.** Real variants disagree about structure.

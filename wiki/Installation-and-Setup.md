@@ -1,21 +1,15 @@
 # Installation & Setup
 
-This guide covers installing the **adlc** plugin in your AI coding tool and running the interactive `setup` skill to configure (or migrate) a repository under the v2 `.sdlc/` contract.
+This guide covers installing **adlc**, configuring repositories with `setup`, and setting up the optional **5 GitHub Apps + GitHub branch protection / `CODEOWNERS`** required for autonomous PR approval and merging.
 
 ---
 
 ## Prerequisites
 
-Before installing and running `adlc`, make sure you have:
-
-1. **`git`** installed and a repository checked out locally (skills rely on `git worktree` and `git rev-parse --show-toplevel`).
-2. **[GitHub CLI (`gh`)](https://cli.github.com/)** installed and authenticated:
-   ```bash
-   gh auth status
-   ```
-   Skills never read tokens from files or ask you to paste tokens — they rely on `gh` as already authenticated.
-3. **`jq`** installed (used by `pr-review` to safely build JSON payloads for GitHub review comments).
-4. **Optional — Project board scopes:** If you want `pm` and `implement` to move issues across a GitHub Project v2 board, grant `gh` the project scopes:
+1. **`git`** (with worktree support)
+2. **[GitHub CLI (`gh`)](https://cli.github.com/)**, authenticated (`gh auth status`)
+3. **`jq`** (used by `reviewer` to assemble GitHub PR review JSON payloads)
+4. **Optional — Project board scopes:**
    ```bash
    gh auth refresh -s read:project -s write:project
    ```
@@ -24,111 +18,70 @@ Before installing and running `adlc`, make sure you have:
 
 ## Installing the Plugin
 
-### Claude Code
-
-```bash
-claude plugin marketplace add NunoMotaRicardo/nmr-plugins
-claude plugin install adlc@nmr-plugins
-```
-
-### Antigravity
-
-```bash
-agy plugin install https://github.com/NunoMotaRicardo/nmr-adlc
-```
-
-### Gemini CLI
-
-```bash
-gemini extensions install https://github.com/NunoMotaRicardo/nmr-adlc
-```
-
-### Codex, Copilot CLI, and Cursor
-
-Add the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace in your tool and install the `adlc` plugin.
-
-> **Tool neutrality:** All eight skills are standard Agent Skills (`skills/<name>/SKILL.md`). Primary development targets Claude Code, and the manifests for Antigravity, Gemini CLI, Codex, Copilot CLI, and Cursor are validated on every CI run.
+- **Claude Code:**
+  ```bash
+  claude plugin marketplace add NunoMotaRicardo/nmr-plugins
+  claude plugin install adlc@nmr-plugins
+  ```
+- **Antigravity:**
+  ```bash
+  agy plugin install https://github.com/NunoMotaRicardo/nmr-adlc
+  ```
+- **Gemini CLI:**
+  ```bash
+  gemini extensions install https://github.com/NunoMotaRicardo/nmr-adlc
+  ```
+- **Codex, Copilot CLI, and Cursor:** Add the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace and install `adlc`.
 
 ---
 
 ## Configuring a Repository with `setup`
 
-Every repository carries its own `.sdlc/` folder at its git root — no project names, paths, or commands are hardcoded in the skills. Run **`setup`** once inside each repository (or whenever migrating from an older v1 layout).
+Run `/setup` inside each repository. `setup` works interactively (one question at a time with recommended answers, never overwrites without asking, never commits or pushes):
 
-Trigger it with `/setup` or ask your agent:
-> *"Set up `.sdlc/` configuration for this repository."*
-
-### How `setup` works
-
-`setup` runs interactively in the main thread and follows strict safety rules:
-- **One question at a time**, always stating its recommended answer first (you can reply *"yes"* to accept).
-- **Never invents values** — every setting comes from inspecting your repo or from your confirmation, with `<TODO: ...>` placeholders where something can't be detected.
-- **Never overwrites or deletes an existing file without asking** — for every existing target, it offers to skip, show a diff, or overwrite.
-- **Never commits or pushes** — everything is left in your working tree so you can review and commit it yourself.
-
-### What `setup` walks you through
-
-1. **Repo detection & `role` (`standalone` | `project` | `target`)**
-   - Detects `default_branch`, GitHub `owner`/`repository`/`slug`, existing `.sdlc/`, `CLAUDE.md`/`AGENTS.md`, `.github/` templates/workflows, candidate doc folders, and any sibling repo carrying `.sdlc/repos.yml`.
-   - Helps you pick the repository's **role**:
-     - **`project`** — umbrella/management repo (no app code): creates `.sdlc/repos.yml` listing sibling `target` and `tooling` repos.
-     - **`target`** — managed repo (code, operations, IaC/deployment, docs): sets `project_repo.{slug,path}` pointing back to its owning `project` repo.
-     - **`standalone`** — single self-contained repo combining both roles.
-2. **Documentation folders (`folders` in `sdlc-config.yml`)**
-   - Configures the four orthogonal folders (`plans`, `decisions`, `specs`, `user_docs`) directly in `sdlc-config.yml` (each a relative path or `null`).
-   - **New repo:** recommends role defaults (see **[Documentation & Specs](Documentation-and-Specs)**).
-   - **Migrating from v1** (older `pm_docs` / `repo-structure.md` Folders table): proposes detaching `plans/` into `active/` + `archive/`, consolidating `fdr/` and `adr/` into unified `decisions/`, flagging legacy `architecture/code/` `Current State` essays for keep/archive/remove, and removing the redundant Folders table from `repo-structure.md`.
-   - **Existing non-adlc repo:** classifies folders by *content* rather than name and offers to **keep in place**, **move to defaults** (`git mv` + link fixes), or **split a mixed folder**.
-3. **Ecosystem, quality gates & tooling**
-   - Inspects manifests (`package.json`, `pyproject.toml`, `uv.lock`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle*`, `*.csproj`/`*.sln`, `Gemfile`, `composer.json`, plus IaC/ops files like `Dockerfile`, `docker-compose*.yml`, `*.tf`, `ansible.cfg`) and `.github/workflows/`.
-   - Proposes `quality_gates.test`, `lint`, `format_check`, and `type_check` matching CI verbatim, plus the fresh-worktree dependency-install step for `tooling.md`.
-4. **Workflow defaults**
-   - Confirms `implement.{worktree_path,branch,max_changed_loc}`, `prototype.{worktree_path,branch}`, `review.bots`, and offers to add `.worktrees/` to `.gitignore`.
-5. **GitHub Project board (optional)**
-   - In `target` repos whose `project_repo` already defines `github.project`, offers to copy that shared board block directly.
-   - Otherwise queries `gh project list` and `gh project field-list` to map `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, and `done`.
-6. **Companion `.sdlc/` prose docs**
-   - Populates `.sdlc/repo-structure.md` (layers, dependency rule, source/test/data layout, entry points — no Folders table), `.sdlc/quality-gates.md`, and `.sdlc/tooling.md`.
-7. **GitHub Issue Forms & PR template (`.github/`)**
-   - Installs role-appropriate YAML Issue Forms from `templates/github/ISSUE_TEMPLATE/`:
-     - `project` repos: `idea.yml`, `research.yml`, `docs-task.yml`, and `config.yml` with `contact_links` auto-populated from `.sdlc/repos.yml`.
-     - `target` & `standalone` repos: `work-item.yml`, `bug.yml`, `research.yml`, optional `operational.yml`, `parent.yml`, `config.yml` (plus optional `idea.yml` for `standalone`), and `.github/pull_request_template.md`.
-8. **GitHub Wiki mirroring & folder scaffolding (optional)**
-   - If `folders.user_docs` is set, offers to install (or update) `.github/workflows/wiki-sync.yml` and set `wiki_sync.auto_sidebar` (default `true`).
-   - Scaffolds missing `<plans>/{active,archive}/`, `<decisions>/README.md`, and `<user_docs>/Home.md` (never pre-creating `<specs>/`).
-9. **Write, migrate & report**
-   - Writes confirmed files, runs any confirmed `git mv` migrations and inbound link fixes, re-checks with `git grep`, and lists every file touched plus remaining `<TODO>` items.
+1. **Repo detection & `role`:** Confirms `default_branch`, GitHub `owner`/`repository`/`slug`, and repo role (`project`, `target`, or `standalone`), wiring `.sdlc/repos.yml` (in `project`) or `project_repo` (in `target`).
+2. **Documentation folders (`folders` in `sdlc-config.yml`):** Configures `plans`, `decisions`, `specs`, and `user_docs` — and offers clean v1→v2 migration (detaching `plans/` into `active/` + `archive/`, consolidating `fdr/`+`adr/` into `decisions/`, removing the old `repo-structure.md` Folders table).
+3. **Ecosystem, quality gates & tooling:** Proposes `quality_gates.*` matching CI verbatim plus fresh-worktree setup in `tooling.md`.
+4. **Workflow, bot identities & auto-merge:** Confirms worktree/branch templates, `max_changed_loc`, `review.bots`, optional `identities.{analyst,pm,coder,tester,reviewer}`, and optional `review.auto_merge`.
+5. **GitHub Project v2 board (optional):** Maps `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, **`sign_off`**, and `done` (in `target` repos, offers to copy the shared block from `project_repo`).
+6. **Companion `.sdlc/` docs:** Writes `repo-structure.md`, `quality-gates.md`, and `tooling.md`.
+7. **GitHub Templates & `CODEOWNERS` (`.github/`):** Installs role-specific YAML Issue Forms (`request.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml` + `contact_links` for `project`; `work-item.yml`, `bug.yml`, `research.yml`, optional `operational.yml`, `parent.yml`, `pull_request_template.md`, and `CODEOWNERS` for `target`/`standalone`).
+8. **Wiki sync & scaffolding:** Optionally installs `.github/workflows/wiki-sync.yml` (`auto_sidebar: true`) and scaffolds missing folders.
 
 ---
 
-## Optional One-Time GitHub Setup
+## Setting Up Separate GitHub Apps & Autonomous Merge
 
-### Connecting a GitHub Project v2 Board Manually
+Separate GitHub Apps are **technically required** for autonomous PR merging because **GitHub forbids a PR author from approving their own PR**. They also give every role its own avatar, audit trail, and least-privilege permissions.
 
-If you add or recreate a GitHub Project later, fetch its IDs with:
+### Step 1 — Create the 5 GitHub Apps
+In GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App** (create one per role; uncheck **Webhook → Active** unless you run a webhook server; upload distinct icons; generate a `.pem` private key per app and store locally outside git):
 
-```bash
-gh project list --owner <owner> --format json
-gh project field-list <number> --owner <owner> --format json
-```
+| App (example name) | Repository Permissions | Install On |
+|---|---|---|
+| `<prefix>-analyst[bot]` | `Issues: R/W`, `Contents: R/W` (project) / `Read` (target) | `project` (+ read-only on `target`) |
+| `<prefix>-pm[bot]` | `Issues: R/W`, `Pull requests: Read`, `Contents: Read` | `project` + all `target` repos |
+| `<prefix>-coder[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: R/W` | `target` repos (and `project` if needed) |
+| `<prefix>-tester[bot]` | `Contents: R/W`, `Pull requests: R/W` | `target` repos |
+| `<prefix>-reviewer[bot]` | `Pull requests: R/W`, `Contents: R/W` *(for merge API)*, `Checks: Read`, `Commit statuses: Read` | `target` repos (and `project`) |
 
-From the `field-list` output, locate the `Status` field:
-- Its `id` goes into `github.project.status_field_id` (`PVTSSF_...`).
-- Each entry in `options` maps to `github.project.statuses.{backlog,ready,in_progress,in_review,done}`.
+Wire a local token helper (e.g., `adlc-bot-token <role>` printing a short-lived installation token to stdout) into `identities.<role>.token_cmd` in `.sdlc/sdlc-config.yml`. *(Note: commits pushed with GitHub App tokens trigger GitHub Actions CI normally, unlike `GITHUB_TOKEN`.)*
 
-> Recreating a GitHub Project changes every ID. If a board move returns 404, re-run the commands above and update `.sdlc/sdlc-config.yml`.
+### Step 2 — Configure Repository Settings (on every `target` / `standalone` repo)
 
-### Enabling GitHub Wiki Mirroring
+1. **Settings → General → Pull Requests:**
+   - Enable **Allow squash merging**.
+   - Enable **Automatically delete head branches**.
+   - Enable **Allow auto-merge** (lets `reviewer` enable native auto-merge right when it submits `APPROVE`).
+2. **Settings → Rules → Rulesets** (protecting `default_branch`, e.g., `main`):
+   - **Require a pull request before merging** → **ON**
+   - **Required approvals:** **`1`** *(satisfied by `reviewer[bot]` approving `coder[bot]`'s PR)*
+   - **Dismiss stale pull request approvals when new commits are pushed** → **ON** *(critical: revokes approval if `coder` pushes anything after `APPROVE`)*
+   - **Require conversation resolution before merging** → **ON** *(guarantees every review/Copilot thread is resolved)*
+   - **Require status checks to pass** → **ON** *(select your CI gate jobs so red CI can never merge)*
+   - **Require review from Code Owners** → **ON** *(enforces human approval via `.github/CODEOWNERS` on sensitive paths like `.github/`, `.sdlc/`, `CLAUDE.md`, `auth/`, `deploy/`)*
+   - **Block force pushes** & **Restrict deletions** → **ON**
 
-If you enabled `wiki-sync.yml`, GitHub requires one manual initialization step before the workflow can push:
-1. Open your repository's **Settings → General → Features** and check **Wikis**.
-2. Open the **Wiki** tab and create one initial page manually (any placeholder text is fine). This initializes `<repo>.wiki.git`.
-3. Push a change under your `folders.user_docs` directory (or trigger **Sync wiki** via `workflow_dispatch`). From then on, `wiki-sync.yml` mirrors `folders.user_docs` automatically (including deletions).
-
----
-
-## Next Steps
-
-- Inspect **[Repository Configuration (`.sdlc/`)](Repository-Configuration)** for the complete YAML schema and GitHub templates reference.
-- Read **[Documentation & Specs](Documentation-and-Specs)** to see how `plans`, `decisions`, `specs`, and `user_docs` keep agent session context lean.
-- Read **[Multi-Repo Mode](Multi-Repo-Mode)** if you split work across a `project` repo and one or more `target` repos.
+### Step 3 — GitHub Project v2 & Wiki One-Time Steps
+- **Project v2 (Personal vs. Org note):** GitHub grants GitHub Apps `Projects: R/W` only on **Organization-owned** Projects v2. On a personal-account Project v2, `pm` uses its bot identity for issues/sub-issues/comments and falls back to your authenticated user `gh` session (`gh auth refresh -s read:project -s write:project`) solely for `gh project item-add` / `item-edit`. Add a **`Sign-Off`** option to your board's `Status` field and map its ID to `github.project.statuses.sign_off`.
+- **GitHub Wiki mirroring:** Enable **Wikis** under **Settings → General → Features** and create one initial page manually so `<repo>.wiki.git` exists before `wiki-sync.yml` runs.

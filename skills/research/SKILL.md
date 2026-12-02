@@ -1,37 +1,37 @@
 ---
 name: research
 description: >
-  Investigate a question against primary sources and return cited findings. Use when an
-  answer turns on an external fact — library semantics, an API's real behavior, a spec, a
-  data format — or when a pm plan work item's next step is research.
+  Investigate one concrete question against primary sources and return cited findings.
+  Use when an answer turns on an external fact — library semantics, an API's real behavior,
+  a spec, a data format — or when an analyst plan item or research issue calls for research.
 ---
 
 # Research
 
-Answer one question from **primary sources**, and cite every claim. What you return goes to `/pm`, which records it in the work item's detail file — you write no files yourself.
+Answer one question from **primary sources**, and cite every claim. Write no files yourself; return cited findings to `/analyst` (or post as a comment on a `research` issue if invoked directly on one).
 
-Folder names: `<specs>`, `<pm_docs>` and `<user_docs>` are the repo's folders from the **Folders** table in `.sdlc/repo-structure.md` (defaults `specs`, `docs`, `wiki`; a value may be `none`). If that table is missing, use `specs`, `wiki`, `none` and suggest running the `setup` skill.
+Resolve folder paths from `folders.{plans,decisions,specs,user_docs}` in `.sdlc/sdlc-config.yml` (legacy fallback: `.sdlc/repo-structure.md` Folders table).
 
-Spin the reading up as a **background agent** so the user keeps working while it reads.
+Spin heavy reading up as a **background subagent** where supported so the user keeps working.
 
-## The question
+## The Question
 
-One question, stated in a sentence before any reading starts. A research pass with a vague question returns a literature review nobody asked for. If the request carries several questions, name them and research the one that unblocks the work item; report the rest as still open.
+One question, stated in a single sentence before reading starts. If the request carries several questions, name them, research the one that unblocks the work item, and report the rest as still open.
 
-## Primary sources only
+## Primary Sources Only
 
 Follow every claim back to the source that owns it:
-- **Library or API behavior** → its source code and official docs, at the version this repo pins in `pyproject.toml`/`uv.lock`. A blog post describing yfinance's behavior is not evidence of yfinance's behavior.
-- **A data format or provider's semantics** → the provider's own documentation, plus a real sample pulled from the actual store or endpoint.
-- **This repo's behavior** → the code, its `<specs>/*.md` contracts, and git history. Not a document describing the code — the code.
+- **Library or API behavior** → its source code and official docs at the exact version pinned in this repo's manifest/lockfile. Blog posts are not primary evidence.
+- **Data format or provider semantics** → provider documentation plus a real sample from the actual store or endpoint.
+- **This repo's behavior** → actual code, `<specs>/*.md`, and git history — not secondary prose describing the code.
 - **Standards and specs** → the spec text itself.
 
-A claim you can only support from a secondary write-up gets reported **as** secondhand, flagged, with the primary source you couldn't reach. That flag is the finding — a confident claim resting on a blog post is how a plan matures on a false fact.
+Any claim supported only by a secondary write-up must be explicitly flagged **as secondhand**, naming the primary source that could not be reached.
 
 ## Report
 
-Return, per question:
-- **The answer** — what's actually true, stated plainly.
-- **The evidence** — the source for each claim: URL, file path and line, version, or the command whose output you're quoting. A claim without a source doesn't ship.
-- **What it means for the work item** — how the answer changes the item's shape, scope, or next step. This is what `/pm` acts on.
-- **What stayed open** — the questions the sources didn't settle, and what would settle them.
+Return per question:
+- **The answer** — stated plainly.
+- **The evidence** — URL, file path and line, version, or quoted command output for every claim.
+- **Impact** — how the answer changes the work item's shape, scope, or next step.
+- **What stayed open** — unresolved questions and what would settle them.

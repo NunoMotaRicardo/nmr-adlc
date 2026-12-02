@@ -1,34 +1,48 @@
 # adlc — Agentic Developer Lifecycle
 
-Welcome to the documentation for **adlc** (`nmr-adlc`), a tool-neutral plugin that brings a structured, human-in-the-loop Agentic Developer Lifecycle (ADLC) to any GitHub repository.
+Welcome to the documentation for **adlc** (`nmr-adlc`), a tool-neutral plugin implementing an autonomous, multi-identity Agentic Developer Lifecycle (ADLC) for GitHub repositories.
 
-Instead of asking a single agent session to guess requirements, write code, invent architecture, and open unreviewed PRs all at once, **adlc** separates software delivery into eight focused skills with explicit handoffs, isolated git worktrees, and clear human checkpoints.
+**adlc** separates software delivery into **three clear layers**: an **optional upstream discovery layer** (`analyst`), a **human-facing delivery control plane** (`pm`), and an **autonomous execution loop** (`coder` → `tester` → `reviewer`) backed by dedicated GitHub App identities and native GitHub `CODEOWNERS` guardrails.
 
 ```mermaid
 flowchart LR
-    Idea["Rough Idea"] --> Brainstorm["brainstorm"]
-    Brainstorm --> PM["pm (Plan)"]
-    PM <--> Discovery["research / prototype / diagnose"]
-    PM --> Synth["pm (Synthesize Docs)"]
-    Synth --> Gate1{"Human Review"}
-    Gate1 --> Slice["pm (Slice Issues)"]
-    Slice --> Impl["implement (Worktree: Coder ↔ Reviewer)"]
-    Impl --> PR["GitHub PR"]
-    PR --> Review["pr-review & Bots"]
-    Review --> Feedback["implement (PR Feedback Loop)"]
-    Feedback --> Gate2{"Human Merge"}
-    Gate2 --> Reconcile["pm (Post-Merge Reconcile)"]
+    subgraph Optional["Optional Upstream (project repo)"]
+        Analyst["analyst\n(plans/ + decisions/)\nbrainstorm · research · prototype · diagnose"]
+    end
+
+    subgraph Control["Your Main Control Plane (project repo)"]
+        Req["PM Request\n(feature · bug · improvement · security · platform)"]
+        PM["pm\nSlice → Track → Acceptance Audit"]
+        Review["Review\n(blocking — needs you)"]
+        SignOff["Sign-Off\n(non-blocking — acknowledge & close)"]
+    end
+
+    subgraph Auto["Autonomous Delivery Loop (target repos)"]
+        Coder["coder agent\n(worktree · TDD · specs · PR)"]
+        Tester["tester agent\n(adversarial & edge-case tests)"]
+        Rev["reviewer agent\n(two-axis review · APPROVE & auto-merge)"]
+    end
+
+    Analyst -->|files Request| Req
+    Req --> PM
+    PM -->|"parallel fan-out / batch"| Coder
+    Coder --> Tester --> Rev
+    Rev -->|REQUEST_CHANGES| Coder
+    Rev -->|"APPROVE + CI green\n(auto-merge)"| PM
+    Rev -.->|"Escalation / CODEOWNERS"| Review
+    PM -->|"gaps / ambiguous"| Review
+    PM -->|"all ACs verified"| SignOff
 ```
 
 ---
 
 ## Core Philosophy
 
-1. **You own outward state.** Agents draft plans, write docs, implement code, and review diffs — but **you** review synthesized docs before GitHub issues are created, **you** confirm risky scopes or batch plans before worktrees start, and **you** always approve and merge pull requests. No skill auto-merges or submits a GitHub `APPROVE` event.
-2. **Zero repo hardcoding.** Skills contain no project names, branch names, folder paths, or test commands. Every repository defines its own layout, quality gates, worktree conventions, and documentation folders in `.sdlc/`. If a required config file is missing, skills stop and tell you rather than guessing.
-3. **Clear ownership & Hot/Cold context boundaries.** Plans (`plans/`), unified decisions (`decisions/`), modular current-state specs (`specs/`), and human docs (`user_docs`) each have one home — keeping hot agent context small while preserving full history and artifacts for humans. Discovery skills (`brainstorm`, `research`, `prototype`, `diagnose`) are read-only or throwaway and return their findings to `pm`.
-4. **Fresh contexts for adversarial checks.** In `implement` and `pr-review`, the coder, internal reviewer, and two-axis diff reviewer run in fresh subagent contexts (or explicit inline phases where a tool lacks subagents) so review judgement isn't biased by the author's reasoning.
-5. **Tool-neutral Agent Skills.** Every skill is a plain `SKILL.md` package distributed via the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace for Claude Code, Antigravity, Gemini CLI, Codex, Copilot CLI, and Cursor.
+1. **You manage at the PM Request layer — not every PR.** Normal coding PRs flow autonomously through `coder` → `tester` → `reviewer` (auto-merged once approved, CI is green, and threads are resolved). You only look at two tiny queues: **`Review`** (needs your input; blocks dependents) and **`Sign-Off`** (PM-verified and non-blocking; skim the Acceptance Report and close whenever you want). **Only you close PM Requests.**
+2. **Optional upstream planning.** Big, diffuse initiatives use **`analyst`** (`plans/` + `brainstorm`/`research`/`prototype`/`diagnose` + `decisions/`). Clear features, bugs, improvements, security fixes, and platform tasks skip `analyst` and go straight to **`pm`**.
+3. **Separate GitHub App identities & native guardrails.** Giving `analyst`, `pm`, `coder`, `tester`, and `reviewer` separate GitHub Apps provides least-privilege permissions, clear audit trails, and real GitHub `APPROVE` reviews (GitHub forbids self-approval). Sensitive paths are protected cryptographically by **`.github/CODEOWNERS`**.
+4. **Hot vs. cold context separation.** Code repos stay lean (typed code + `# why` docstrings + modular ≤150-line `specs/`). Project repos preserve complete history and non-Markdown prototype `artifacts/` in cold storage while keeping active indexes tiny (~1.5k tokens).
+5. **Tool-neutral Skills & Agents.** Ships 9 Agent Skills (`skills/`) and 4 dedicated fresh-context Agent definitions (`agents/`) for Claude Code, Antigravity, Gemini CLI, Codex, Copilot CLI, and Cursor.
 
 ---
 
@@ -37,25 +51,25 @@ flowchart LR
 ### Getting Started
 | Page | What you'll learn |
 |---|---|
-| **[Installation & Setup](Installation-and-Setup)** | Prerequisites, installing in your AI tool, running `setup` in a new or existing repo, and optional GitHub Project / Wiki setup. |
-| **[Workflow Overview](Workflow-Overview)** | The complete end-to-end ADLC flow, human-in-the-loop checkpoints, ownership matrix, and a day-in-the-life walkthrough. |
+| **[Installation & Setup](Installation-and-Setup)** | Installing the plugin, running `setup`, creating the 5 GitHub Apps, and configuring GitHub branch rulesets & `CODEOWNERS`. |
+| **[Workflow Overview](Workflow-Overview)** | The three-layer lifecycle, human queues (`Review` vs. `Sign-Off`), escalation guardrails, and ownership matrix. |
 
 ### The Lifecycle
 | Page | What you'll learn |
 |---|---|
-| **[Discovery & Exploration](Discovery-and-Exploration)** | Turning vague ideas into facts and decisions with `brainstorm`, `research`, `prototype`, and `diagnose`. |
-| **[Planning & PM](Planning-and-PM)** | Maturing plans, synthesizing product/architecture docs, slicing vertical GitHub issues, and post-merge reconciliation with `pm`. |
-| **[Implementation Loop](Implementation-Loop)** | Running `implement` for one issue or a dependency-ordered batch: feasibility gate, worktrees, TDD coder, and internal reviewer gate. |
-| **[PR Review & Feedback](PR-Review-and-Feedback)** | Publishing two-axis GitHub reviews (`pr-review`) and triaging bot/review comments to resolution (`implement` step 8). |
+| **[Discovery & Exploration](Discovery-and-Exploration)** | Optional upstream ideation & discovery with `analyst`, `brainstorm`, `research`, `prototype`, and `diagnose`. |
+| **[Planning & PM](Planning-and-PM)** | Managing PM Requests (`feature`, `bug`, `improvement`, `security`, `platform`), slicing, Acceptance Audits, and non-blocking `Sign-Off`. |
+| **[Implementation Loop](Implementation-Loop)** | Autonomous delivery via `coder`, `tester`, and `reviewer` agents: tiered pipelines, parallel fan-out, sequential batch, and auto-merge. |
+| **[PR Review & Feedback](PR-Review-and-Feedback)** | Unified two-axis `reviewer` agent, incremental re-reviews, escalation triggers, and PR comment feedback triage. |
 
 ### Configuration & Architecture
 | Page | What you'll learn |
 |---|---|
-| **[Repository Configuration (`.sdlc/`)](Repository-Configuration)** | File-by-file guide to `sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`, `repos.yml`, and GitHub Issue/PR templates. |
-| **[Documentation & Specs](Documentation-and-Specs)** | How `plans`, `decisions`, `specs`, and `user_docs` separate hot context from cold permanent records. |
+| **[Repository Configuration (`.sdlc/`)](Repository-Configuration)** | File-by-file guide to `sdlc-config.yml` (`role`, `folders`, `identities`, `auto_merge`), `CODEOWNERS`, and GitHub Issue/PR templates. |
+| **[Documentation & Specs](Documentation-and-Specs)** | How `plans`, `decisions`, `specs`, and `user_docs` separate hot agent context from cold permanent records. |
 | **[Multi-Repo Mode](Multi-Repo-Mode)** | Separating a `project` repo from managed `target` repos (code, operations, IaC, docs) via `repos.yml` and `project_repo`. |
 
 ### Reference
 | Page | What you'll learn |
 |---|---|
-| **[Skills Reference](Skills-Reference)** | One-page cheat sheet of all 8 skills, triggers, inputs, outputs, and guardrails. |
+| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 9 skills, 4 agents, 5 bot identities, and common prompts. |

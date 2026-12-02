@@ -31,11 +31,11 @@ a single command from the worktree, e.g. a script or a `Makefile` target. Put th
 Give the user the command and let them drive. The valuable moments are *"wait, that shouldn't be possible"* and *"huh, I assumed X would be different"* — bugs in the **idea**, which is the entire point. New actions they ask for get added; prototypes evolve.
 
 ## 6. Capture the answer
-Ask what it taught them, and hand that to `/pm` with the question it answered. Running unattended, leave it in `NOTES.md` on the branch. A model the session validates gets written into the target repo's `<pm_docs>/architecture/adr/` via `/pm` — that record is what the real implementation is later built from, not this code.
+Ask what it taught them, and hand that to `/analyst` with the question it answered (or leave in `NOTES.md` on the branch if unattended). A validated model gets recorded as a dated Decision Record in `<decisions>/YYYY-MM-DD-<slug>.md` via `/analyst` — that record is what the real implementation is later built from, not this code.
 
 ## Anti-patterns
 - **Tests.** A prototype that needs tests has stopped being a prototype.
 - **The real store.** In-memory, or a read-only copy — never the target repo's real production data (its location and safety rules are in that repo's `CLAUDE.md`/`AGENTS.md`/`<specs>/`).
 - **Generalising.** No "what if we later want X". One question.
 - **Blurring the module into the shell.** A model that prints or prompts can't be read as a design.
-- **Treating the module as a head start.** It goes with the branch. What carries forward is the validated design in `<pm_docs>/architecture/adr/`, and the real version gets written from that, through `/implement`.
+- **Treating the module as a head start.** It goes with the branch. What carries forward is the validated design in `<decisions>/`, and the real version gets written from a PM Request through `/implement`.

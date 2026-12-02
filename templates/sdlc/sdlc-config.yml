@@ -39,11 +39,12 @@ github:
   #     backlog: "<option-id>"
   #     ready: "<option-id>"
   #     in_progress: "<option-id>"
-  #     in_review: "<option-id>"
+  #     in_review: "<option-id>"     # Coding sub-issue: PR in review | PM Request: Review (blocking)
+  #     sign_off: "<option-id>"      # PM Request only: PM-approved, non-blocking, awaiting human close
   #     done: "<option-id>"
 
 # [REQUIRED when role: target; omit for project and standalone]
-# Points back to the owning `project` repo where plans, decisions, and cross-repo docs live.
+# Points back to the owning `project` repo where plans, decisions, and PM Requests live.
 # project_repo:
 #   slug: "<owner>/<project-repo>"
 #   path: "../<project-repo>"   # sibling checkout relative to this repo root
@@ -75,20 +76,36 @@ quality_gates:
   lint: ""
   format_check: ""
   type_check: ""
-  # Examples by ecosystem:
-  #   Python (uv):   test: "uv run pytest -q"          lint: "uv run ruff check ."
-  #                  format_check: "uv run ruff format --check ."   type_check: "uv run mypy ."
-  #   Node (npm):    test: "npm test --silent"         lint: "npm run lint"
-  #                  format_check: "npx prettier --check ."         type_check: "npx tsc --noEmit"
-  #   Go:            test: "go test ./..."             lint: "golangci-lint run"
-  #                  format_check: "test -z \"$(gofmt -l .)\""      type_check: "go vet ./..."
-  #   Rust:          test: "cargo test"                lint: "cargo clippy -- -D warnings"
-  #                  format_check: "cargo fmt --check"              type_check: "cargo check"
-  #   IaC / Ops:     test: "docker compose config -q"  lint: "ansible-lint"
 
 # ==============================================================================
-# WORKFLOW BLOCKS (execution-specific; evolvable independently)
+# WORKFLOW & IDENTITY BLOCKS
 # ==============================================================================
+
+# [OPTIONAL] Per-role GitHub App identities so each role appears with its own avatar,
+# least-privilege permissions, and separate PR approval authority (GitHub forbids self-approval).
+# `token_cmd` must print a raw installation token to stdout; NEVER put secrets in this file.
+# Omit any role (or the whole block) to use the default authenticated `gh` / git identity.
+# identities:
+#   analyst:
+#     git_name: "<prefix>-analyst[bot]"
+#     git_email: "<id>+<prefix>-analyst[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token analyst"
+#   pm:
+#     git_name: "<prefix>-pm[bot]"
+#     git_email: "<id>+<prefix>-pm[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token pm"
+#   coder:
+#     git_name: "<prefix>-coder[bot]"
+#     git_email: "<id>+<prefix>-coder[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token coder"
+#   tester:
+#     git_name: "<prefix>-tester[bot]"
+#     git_email: "<id>+<prefix>-tester[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token tester"
+#   reviewer:
+#     git_name: "<prefix>-reviewer[bot]"
+#     git_email: "<id>+<prefix>-reviewer[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token reviewer"
 
 implement:
   # Per-issue worktree path and branch name. `{issue}` = issue number, `{slug}` = short kebab-case title.
@@ -104,5 +121,15 @@ prototype:
   branch: "prototype-{slug}"
 
 review:
-  # [OPTIONAL] Automated PR reviewer logins whose comments are triaged.
+  # [OPTIONAL] External automated PR reviewer logins whose comments are triaged.
   bots: []                      # e.g. ["Copilot", "coderabbitai[bot]"]
+  # [OPTIONAL] Autonomous merge settings for the `reviewer` agent.
+  # Requires a separate `identities.reviewer` GitHub App so GitHub permits PR approval,
+  # plus branch protection + `.github/CODEOWNERS` for sensitive paths.
+  auto_merge:
+    enabled: false
+    merge_method: squash        # squash | merge | rebase
+    escalate_labels:
+      - security
+      - breaking-change
+      - needs-human-review

@@ -1,56 +1,47 @@
 ---
 name: prototype
 description: >
-  Build throwaway code that answers a design question — whether a state model, data shape, or
-  layout is right — then keep the answer and delete the code. Use when a question can't be
-  settled on paper, or a pm plan work item's next step is a prototype.
+  Build throwaway code in an isolated worktree to answer one design question (logic/state
+  model or UI layout), optionally saving visual/HTML snapshots to the plan's artifacts/
+  folder, then keep the answer + decision record and delete the code worktree.
 ---
 
 # Prototype
 
-A prototype is **throwaway code that answers a question**. The question decides the shape, and the answer is the only thing that survives.
+A prototype is **throwaway code that answers one design question**. The code branch never merges to `default_branch`; only the answer, a unified Decision Record (if a design was settled), and optional visual/HTML snapshots survive.
 
-Folder names: `<specs>`, `<pm_docs>` and `<user_docs>` are the repo's folders from the **Folders** table in `.sdlc/repo-structure.md` (defaults `specs`, `docs`, `wiki`; a value may be `none`). If that table is missing, use `specs`, `wiki`, `none` and suggest running the `setup` skill.
+Resolve folder paths from `folders.{plans,decisions,specs,user_docs}` in `.sdlc/sdlc-config.yml` (legacy fallback: `.sdlc/repo-structure.md` Folders table). In a `target` repo, read `project_repo.path` to locate `<plans>/` and `<decisions>/`.
 
-## The worktree
+## The Worktree
 
-A prototype lives in its **own worktree**, like any other development, and is discarded when it's no longer needed. It never merges to `main`.
+Read `.sdlc/sdlc-config.yml` at the repo root for `prototype.{worktree_path,branch}` and `default_branch` — if missing, stop and tell the user to run `setup`. Confirm the worktree parent directory is gitignored (`git check-ignore <dir>`); ask before touching `.gitignore`.
 
-Read `.sdlc/sdlc-config.yml` at the repo root for `prototype.{worktree_path,branch}` and `default_branch` — if that file is missing, stop and tell the user the target repo isn't configured for this skill (run the `setup` skill) rather than guessing a worktree convention. Then:
-`prototype.worktree_path` is relative to the repo root, and the worktree directory must be gitignored: check with `git check-ignore <dir>`; if it isn't ignored, tell the user and ask before adding it to `.gitignore`.
 ```bash
 git worktree add <prototype.worktree_path> -b <prototype.branch> <default_branch>
 cd <prototype.worktree_path>
 ```
-Run whatever dependency-install step the repo's `.sdlc/tooling.md` documents (e.g. `uv sync --extra dev`) before running anything — a fresh worktree has no installed dependencies yet.
-Where the prototype needs the repo's layout or gate commands, read `.sdlc/repo-structure.md` and `.sdlc/quality-gates.md` (both optional here; if missing, discover from `CLAUDE.md` or `AGENTS.md` and `README`).
-Everything the prototype builds stays on that branch. Because nothing there is bound for `main`, the repo's conventions don't apply inside it — that freedom is the point.
 
-**What survives the worktree** is only ever an answer, never the code that produced it:
-- **The verdict** → `/pm`, which records it in the work item's detail file.
-- **A validated design** — the chosen UI option, the confirmed state model — → a dated decision record in the target repo's `<pm_docs>/architecture/adr/`, through `/pm`, so the decision outlives the branch. Not `<specs>/`: that stays tied to shipped code and is `/implement`'s territory, updated when the real version is actually built.
-- **Real code** is written later, from an issue, through `/implement`. Prototype code is never promoted; it was built under prototype constraints and it stays behind.
+Run the dependency-install step from `.sdlc/tooling.md` before running anything. Repo coding conventions and tests do not apply inside a throwaway prototype — speed of learning is the point.
 
-Keep the worktree while it's still teaching you something. Once it isn't, `git worktree remove <prototype.worktree_path>` and let the branch go.
+### What Survives the Worktree
+- **The verdict** → returned to `/analyst` (recorded in `<plans>/active/<NN>-<slug>/<N>-<slug>.md`).
+- **A validated design** → recorded as a dated Decision Record in `<decisions>/YYYY-MM-DD-<slug>.md` via `/analyst`. Never `<specs>/` (specs stay tied to shipped code and are updated by `coder` in the implementing PR).
+- **Optional visual/interactive snapshots** → screenshots (`.png`) or standalone HTML/JS mockups worth keeping for the human record may be copied into `<plans>/active/<NN>-<slug>/artifacts/` in the `project` (or `standalone`) repo before removing the worktree. These stay cold (never auto-read by agents).
+- **Real production code** is written later from a PM Request → coding sub-issue via `/implement`. Never promote prototype branches.
 
-## Pick a branch
+Once the worktree stops teaching you anything, clean it up: `git worktree remove <prototype.worktree_path>` and delete the branch.
 
-Identify the question — from the user's prompt, the surrounding code, or by asking if the user is around:
+## Pick a Branch
+- **"Does this logic, state model, or data shape feel right?"** → [LOGIC.md](LOGIC.md) (tiny pure-logic interactive terminal app).
+- **"What should this look like?"** → [UI.md](UI.md) (3 structurally different layout variants with a `?variant=` floating switcher, preferring an existing route).
 
-- **"Does this logic, state model, or data shape feel right?"** → [LOGIC.md](LOGIC.md). A tiny interactive terminal app that pushes the model through cases that are hard to reason about on paper.
-- **"What should this look like?"** → [UI.md](UI.md). Several radically different variations on one route, switchable from a floating bar.
+If genuinely ambiguous and the user isn't reachable, default by code location (service/model/storage → Logic; page/component → UI) and state the assumption.
 
-The branches produce very different artifacts, so a wrong pick wastes the whole prototype. If the question is genuinely ambiguous and the user isn't reachable, default by where the code lives — a service, model, or storage question → logic; a page or component → UI — and state the assumption at the top of the prototype.
+## Rules for Both
+1. **One command to run** from the worktree.
+2. **No persistence, never touch real stores.** State lives in memory or reads from a read-only backup/copy.
+3. **Skip the polish.** No tests, no error handling past runnability, no abstractions.
+4. **Surface the full relevant state** after every action or variant switch.
 
-## Rules for both
-
-1. **One command to run.** A single command from the worktree, e.g. a script or a `Makefile` target. The user starts it without thinking.
-2. **No persistence, and never the real store.** State lives in memory. Where the question genuinely needs stored data, read from a **copy** — whatever read-only backup or scratch data source the target repo's `CLAUDE.md`/`AGENTS.md`/`<specs>/` names — and never write anywhere into the repo's real data store. The worktree is throwaway; the data isn't.
-3. **Skip the polish.** No tests, no error handling past what makes it runnable, no abstractions. Learn fast; the branch is going away.
-4. **Surface the state.** After every action, or on every variant switch, show the full relevant state so the change is visible.
-
-## When done
-
-Capture the **answer** and the question it answered, and hand both to `/pm`. If the user is around, that's a quick conversation about what the session taught them; if not, leave it in a `NOTES.md` on the branch to be filled in before the worktree goes.
-
-A design the answer settles — the winning UI variant, the validated state model — goes to the target repo's `<pm_docs>/architecture/adr/` as a dated decision record, via `/pm`, in the same pass. That's what makes the prototype disposable: once the decision is written down somewhere permanent, the code that produced it has no reason to survive.
+## When Done
+Capture the **question**, the **answer/verdict**, and any saved `artifacts/` paths, and hand them to `/analyst` (or leave in `NOTES.md` on the branch if unattended) so the verdict and any settled Decision Record are recorded before the worktree is removed.
