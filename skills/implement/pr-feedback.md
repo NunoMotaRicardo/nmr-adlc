@@ -27,7 +27,7 @@ Skip if nothing needs code. Otherwise delegate confirmed blocking (and small in-
 - For behavior-critical fixes, run **`tester` agent** (`agents/tester.md`) over the new commits to confirm edge cases and green gates.
 
 ## 4. Reply Inline & Resolve Every Thread
-- Reply inline (`POST repos/<slug>/pulls/<PR>/comments/<id>/replies`):
+- Reply inline (`POST repos/<slug>/pulls/<PR>/comments/<id>/replies`) ending each reply with `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`:
   - **Fixed:** commit SHA, what changed, regression test added.
   - **Declined / out-of-scope:** one concise paragraph (actual risk, why it doesn't apply now, what would make it worth revisiting; check existing issues to avoid duplicate debt).
 - Resolve every replied thread via GitHub GraphQL `resolveReviewThread`.

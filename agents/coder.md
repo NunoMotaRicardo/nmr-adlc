@@ -17,7 +17,9 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 - If `identities.coder` is configured (taking precedence over any generic tool-level bot identity):
   - Set worktree-local git identity: `git config user.name "<git_name>"` and `git config user.email "<git_email>"`.
   - Run `git push` and `gh` calls with `GH_TOKEN="$($token_cmd)"`.
-  - Include an `Agent: <Tool / Model>` trailer in commit messages so tool/model attribution stays visible across shared role bots.
+- Attribution (always, regardless of bot config):
+  - End every commit message with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
+  - End every PR description and GitHub comment/reply with: `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`.
 - Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
 ## Inputs

@@ -18,7 +18,9 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 - If `identities.tester` is configured (taking precedence over any generic tool-level bot identity):
   - Set worktree-local git identity: `git config user.name "<git_name>"` and `git config user.email "<git_email>"` before committing tests.
   - Run `git push` and `gh` calls with `GH_TOKEN="$($token_cmd)"`.
-  - Include an `Agent: <Tool / Model>` trailer in test commits and a `**Verified by:** tester · <Tool / Model>` header in the PR Test Verification Report.
+- Attribution (always):
+  - End every test commit message with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
+  - End every PR Test Verification Report and comment with: `<sub>` `` `role: tester` · `tool: <tool>` · `model: <model>` `` `</sub>`.
 - Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
 ## Inputs

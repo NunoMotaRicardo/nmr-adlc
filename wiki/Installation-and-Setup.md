@@ -94,7 +94,10 @@ Wire a local token helper (e.g., `adlc-bot-token <role>` printing a short-lived 
 Do **not** create separate GitHub Apps per AI tool (10 apps). Create **one set of 5 role-based GitHub Apps** (`analyst`, `pm`, `coder`, `tester`, `reviewer`) and share them across both Claude Code and Antigravity (as well as Codex, Cursor, or Gemini CLI):
 
 - **Why shared role apps win:** GitHub permissions and PR self-approval rules are **per role**, not per tool. Sharing 5 role apps keeps `.sdlc/sdlc-config.yml` identical regardless of which tool opens the repo, halves `.pem` key management, and lets you mix tools/models freely (for example, coding in Claude Code as `<prefix>-coder[bot]` and reviewing in Antigravity as `<prefix>-reviewer[bot]`).
-- **Keeping tool & model visibility:** Even when both tools act through the same role bot, agents record which tool/model ran in commit trailers (e.g., `Agent: Claude Code` / `Agent: Antigravity`) and in PR review / test report headers (`**Reviewed by:** reviewer · <Tool / Model>`).
+- **Keeping tool & model visibility:** Even when both tools act through the same role bot, every operation carries standardized attribution:
+  - **Git commits** end with `Tool: <Tool>` and `Model: <Model>` trailers (preserved in git history and squash-merge commit bodies).
+  - **Every GitHub Issue, PR body, PR Review, Report, and Comment/Reply** ends with:
+    `<sub>` `` `role: <role>` · `tool: <tool>` · `model: <model>` `` `</sub>`
 - **Precedence over generic tool-level bot rules:** If you have a global tool rule (such as a default Antigravity bot identity for general repos), configure it so **a repo's `.sdlc/sdlc-config.yml` `identities.<role>` takes precedence** inside ADLC-managed repos, while non-ADLC repos keep using your generic tool bot.
 - **Local setup for both tools:**
   1. Symlink `scripts/adlc-bot-token` once into `~/.local/bin/adlc-bot-token` and verify `~/.local/bin` is in `PATH` for both Claude Code and Antigravity shells.

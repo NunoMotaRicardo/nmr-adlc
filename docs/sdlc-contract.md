@@ -141,7 +141,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 
 | Key | Req. | Meaning |
 |---|---|---|
-| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos; record tool/model in commit trailers and review/report headers. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. Omit to use default `gh` / git user. |
+| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. Omit to use default `gh` / git user. |
 | `implement.worktree_path` | When using `implement` | Per-issue worktree path template (`{issue}`, `{slug}`) |
 | `implement.branch` | When using `implement` | Per-issue branch template (`{issue}`, `{slug}`) |
 | `implement.max_changed_loc` | When using `implement` | Max changed lines (tests included) for one vertical slice |
@@ -151,6 +151,23 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
 | `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
 | `review.auto_merge.escalate_labels` | Optional | Issue/PR labels that forbid auto-merge and escalate to human review (default `["security", "breaking-change", "needs-human-review"]`) |
+
+---
+
+### Operation Attribution (Role, Tool & Model)
+
+Because the 5 role bots are shared across AI tools (Claude Code, Antigravity, Codex, Cursor, Gemini CLI), every Git and GitHub write carries standardized attribution:
+
+- **Role:** enforced by the GitHub App identity (`identities.<role>`).
+- **Git commits** (`analyst`, `coder`, `tester`) end with two git trailers:
+  ```text
+  Tool: <Claude Code | Antigravity | Codex | Cursor | Gemini CLI | ...>
+  Model: <exact model name if known, else family + unknown>
+  ```
+- **Every GitHub write** (Issues, PR descriptions, PR Reviews, Test Reports, Acceptance Reports, and Comments/Replies) ends with one compact signature line:
+  ```markdown
+  <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
+  ```
 
 ---
 
