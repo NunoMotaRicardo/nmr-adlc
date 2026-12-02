@@ -67,6 +67,29 @@ In GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 
 Wire a local token helper (e.g., `adlc-bot-token <role>` printing a short-lived installation token to stdout) into `identities.<role>.token_cmd` in `.sdlc/sdlc-config.yml`. *(Note: commits pushed with GitHub App tokens trigger GitHub Actions CI normally, unlike `GITHUB_TOKEN`.)*
 
+### Step 1b — Install & Configure the Included `adlc-bot-token` Helper
+**adlc** ships a dependency-free reference helper at [`scripts/adlc-bot-token`](https://github.com/NunoMotaRicardo/nmr-adlc/blob/main/scripts/adlc-bot-token) (Python 3 stdlib + `openssl`, no pip packages required):
+
+1. Put it on your `PATH`:
+   ```bash
+   ln -sf /path/to/nmr-adlc/scripts/adlc-bot-token ~/.local/bin/adlc-bot-token
+   ```
+2. Initialize each role config (`0600` permissions in `~/.config/adlc-bots/`):
+   ```bash
+   for role in analyst pm coder tester reviewer; do
+     adlc-bot-token --init "$role"
+   done
+   ```
+3. Save each App's downloaded `.pem` key to `~/.config/adlc-bots/<role>.pem` (`chmod 600 ~/.config/adlc-bots/*.pem`) and fill in `app_id` in `~/.config/adlc-bots/<role>.json`.
+4. If an App has a single installation, `installation_id` is auto-discovered; otherwise list and copy it with:
+   ```bash
+   adlc-bot-token reviewer --list-installations
+   ```
+5. Verify token minting & caching (tokens cache in `~/.cache/adlc-bots/` with `0600` permissions and auto-refresh 5 minutes before expiry):
+   ```bash
+   adlc-bot-token reviewer | head -c 10 && echo "..."
+   ```
+
 ### Step 2 — Configure Repository Settings (on every `target` / `standalone` repo)
 
 1. **Settings → General → Pull Requests:**

@@ -23,7 +23,7 @@ assets/                    plugin icons (icon.svg, logo.png)
 .codex-plugin/             Codex manifest
 .cursor-plugin/            Cursor manifest
 gemini-extension.json      Gemini CLI manifest
-scripts/                   check-versions.sh, release.sh
+scripts/                   check-versions.sh, release.sh, adlc-bot-token
 wiki/                      documentation, mirrored to the GitHub wiki
 ```
 
